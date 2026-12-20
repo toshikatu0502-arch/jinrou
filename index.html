@@ -79,6 +79,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
   }
   .narration-box {
     background: linear-gradient(135deg, #1f2238 0%, #151726 100%);
@@ -151,6 +153,8 @@
   .btn-danger:hover:not(:disabled) { background: #742b33; }
   .btn-ok { background: #1e5638; color: #d8ffea; border-color: var(--ok); }
   .btn-ok:hover:not(:disabled) { background: #276e47; }
+  .btn-info { background: #1d3a5c; color: #d6ebff; border-color: var(--info); }
+  .btn-info:hover:not(:disabled) { background: #264c78; }
   .btn-sm { padding: 6px 10px; font-size: 12px; }
 
   .players-grid {
@@ -171,11 +175,13 @@
     border-style: dashed;
   }
   .player-card.disconnected { border-color: #8a6428; }
+  .player-card.is-com { border-color: #3a527a; }
   .player-name {
     font-weight: bold;
     font-size: 15px;
     margin-bottom: 4px;
     word-break: break-all;
+    padding-right: 18px;
   }
   .player-sub {
     font-size: 11px;
@@ -195,6 +201,7 @@
   .tag-alive { background: #1e4230; color: #84e8b0; }
   .tag-dead { background: #471e22; color: #f29494; }
   .tag-voted { background: #1e3758; color: #8ec5ff; }
+  .tag-com { background: #253352; color: #9ec5ff; }
   .tag-off { background: #4d3918; color: #f5cd79; }
   .tag-role { background: #362854; color: #d4b8ff; }
   .tag-wolf { background: #5c1e24; color: #ff9c9c; }
@@ -209,11 +216,43 @@
     color: var(--muted);
   }
 
+  .chat-box {
+    max-height: 200px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: #12131e;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .chat-msg {
+    background: #1d2136;
+    border-left: 3px solid var(--info);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .chat-msg .who {
+    font-size: 11px;
+    color: #9ec5ff;
+    font-weight: bold;
+    margin-bottom: 2px;
+  }
+
+  .vote-day-block {
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #2a2e45;
+  }
+  .vote-day-block:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
   .vote-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 8px;
-    margin-top: 8px;
+    margin-top: 6px;
   }
   .vote-row {
     background: var(--panel2);
@@ -329,10 +368,10 @@
     <div class="card">
       <h2>
         <span>AIホスト（Gemini）アナウンス</span>
-        <span id="ai-busy" style="font-size:12px; color:#5aa3f0;" class="hidden">⏳ Geminiが判定中...</span>
+        <span id="ai-busy" style="font-size:12px; color:#5aa3f0;" class="hidden">⏳ Geminiが思考・判定中...</span>
       </h2>
       <div class="narration-box">
-        <div id="narration-text" class="narration-text">右側のQRコードからプレイヤーが参加し、APIキーを入力して「ゲーム開始」を押してください。</div>
+        <div id="narration-text" class="narration-text">右側のQRコードからプレイヤーが参加（または「+COM追加」）し、APIキーを入力して「ゲーム開始」を押してください。</div>
         <div class="narration-meta">
           <span id="narration-reason"></span>
           <span id="speaking-indicator"></span>
@@ -367,18 +406,29 @@
       </div>
     </div>
 
-    <!-- 投票開示エリア -->
+    <!-- COM議論発言エリア -->
+    <div id="discussion-card" class="card hidden">
+      <h2>
+        <span>💬 COMプレイヤーの議論発言</span>
+        <span style="font-size:11px; color:var(--muted);">※発言内容はCOMの投票判断にも反映されます</span>
+      </h2>
+      <div id="chat-box" class="chat-box"></div>
+    </div>
+
+    <!-- 投票開示エリア（全日程履歴） -->
     <div id="vote-reveal-card" class="card hidden">
-      <h2>🗳️ 投票結果の開示（各自のスマホにも表示済み）</h2>
-      <div id="vote-tally-summary" style="font-size:13px; margin-bottom:8px; color:var(--accent);"></div>
-      <div id="vote-reveal-list" class="vote-list"></div>
+      <h2>🗳️ 投票結果の開示・履歴（各自のスマホにも表示済み）</h2>
+      <div id="vote-history-container"></div>
     </div>
 
     <!-- プレイヤー一覧 -->
     <div class="card">
       <h2>
         <span>参加プレイヤー（<span id="player-count">0</span>人 / 生存 <span id="alive-count">0</span>人）</span>
-        <span style="font-size:11px; color:var(--muted);">※ゲーム終了まで役職は非表示</span>
+        <div class="btn-row">
+          <button id="btn-add-com" class="btn-info btn-sm">🤖 +COM追加</button>
+          <button id="btn-del-com" class="btn-sm">-COM削除</button>
+        </div>
       </h2>
       <div id="players-grid" class="players-grid"></div>
     </div>
@@ -400,7 +450,7 @@
       <div id="join-url" class="url-box">URL生成中...</div>
       <div class="btn-row" style="justify-content:center;">
         <button id="btn-copy-url" class="btn-sm">URLをコピー</button>
-        <button id="btn-open-tab" class="btn-sm">テスト用タブを開く</button>
+        <button id="btn-open-tab" class="btn-sm">手動テストタブを開く</button>
       </div>
     </div>
 
@@ -412,20 +462,26 @@
         <input id="api-key" type="password" placeholder="AIza..." autocomplete="off">
       </div>
       <div class="field">
-        <label for="model-select">使用モデル</label>
-        <select id="model-select">
-          <option value="gemini-2.5-flash" selected>gemini-2.5-flash（推奨・高速）</option>
-          <option value="gemini-2.5-pro">gemini-2.5-pro（高精度）</option>
-          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-        </select>
+        <label for="model-input">使用モデル（選択または直接入力）</label>
+        <input id="model-input" type="text" list="model-datalist" value="gemini-3.5-flash-lite" placeholder="例: gemini-3.5-flash-lite">
+        <datalist id="model-datalist">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（推奨・最新）</option>
+          <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+          <option value="gemini-3.5-pro">gemini-3.5-pro</option>
+          <option value="gemini-3.0-flash">gemini-3.0-flash</option>
+        </datalist>
+        <div id="model-fetch-msg" style="font-size:11px; color:var(--muted); margin-top:4px;"></div>
+      </div>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button id="btn-fetch-models" class="btn-info btn-sm">利用可能モデル取得</button>
+        <button id="btn-clear-key" class="btn-sm">キー消去</button>
       </div>
       <div class="field">
-        <label for="voice-rate">読み上げ速度（<span id="voice-rate-val">1.0</span>倍）</label>
+        <label for="voice-rate">読み上げ速度（<span id="voice-rate-val">1.00</span>倍）</label>
         <input id="voice-rate" type="range" min="0.7" max="1.5" step="0.05" value="1.0" style="width:100%;">
       </div>
       <div class="btn-row">
         <button id="btn-test-voice" class="btn-sm">音声テスト</button>
-        <button id="btn-clear-key" class="btn-sm">キー消去</button>
       </div>
     </div>
 
@@ -433,10 +489,10 @@
     <div class="card">
       <h2>⚙️ 配役・ルール設定</h2>
       <div class="role-grid" style="margin-bottom:10px;">
-        <span>🐺 人狼</span><input id="cfg-werewolf" type="number" min="1" value="2">
+        <span>🐺 人狼</span><input id="cfg-werewolf" type="number" min="1" value="1">
         <span>🔮 占い師</span><input id="cfg-seer" type="number" min="0" value="1">
         <span>🛡️ 騎士（狩人）</span><input id="cfg-knight" type="number" min="0" value="1">
-        <span>🃏 狂人</span><input id="cfg-madman" type="number" min="0" value="1">
+        <span>🃏 狂人</span><input id="cfg-madman" type="number" min="0" value="0">
         <span>🧑 市民（自動計算）</span><input id="cfg-villager" type="number" value="0" readonly style="opacity:0.75;">
       </div>
       <div id="role-warn" style="font-size:11px; color:var(--danger); min-height:16px; margin-bottom:8px;"></div>
@@ -466,46 +522,63 @@ const ROLES = {
   madman:   { id: 'madman',   name: '狂人', team: 'werewolves', icon: '🃏', desc: '人狼陣営の人間です。人狼が誰かは分かりませんが、人狼の勝利を目指して議論をかく乱します。占い結果は「人狼ではない」になります。' },
 };
 
+const COM_NAMES = [
+  'AIケンジ', 'AIミカ', 'AIタクヤ', 'AIユイ', 'AIハルト', 'AIサクラ',
+  'AIレン', 'AIアオイ', 'AIソラ', 'AIヒナ', 'AIリク', 'AIメイ'
+];
+
 // ============================================================
 // ゲーム状態
 // ============================================================
 const G = {
+  gameId: null,
   phase: 'LOBBY', // LOBBY | ROLE_CHECK | DAY_DISCUSS | DAY_VOTE | VOTE_RESULT | NIGHT | GAME_OVER
   day: 0,
-  players: [],    // { id, name, conn, connected, role, alive, roleConfirmed, seerHistory: [], lastGuardedId }
-  roleConfig: { werewolf: 2, seer: 1, knight: 1, madman: 1 },
+  players: [],    // { id, name, conn, connected, isCom, role, alive, roleConfirmed, seerHistory: [], lastGuardedId }
+  roleConfig: { werewolf: 1, seer: 1, knight: 1, madman: 0 },
   votes: {},      // voterId -> targetId
-  lastVoteReveal: null, // { day, pairs: [{voterId, voterName, targetId, targetName}], tally, executedId, executedName, tieBreakNote }
-  nightStep: null, // INTRO | WEREWOLF | SEER | KNIGHT | RESOLVE
+  voteHistory: [], // [{ day, pairs, tally, executedId, executedName, tieBreakNote }]
+  nightStep: null,
   nightActions: { attackTargetId: null, attackBy: null, seerTargetId: null, seerDone: false, guardTargetId: null },
-  winner: null,   // 'villagers' | 'werewolves' | null
+  winner: null,
   narration: '',
   reason: '',
-  history: [],    // AIへ渡す過去の要約履歴
+  history: [],
+  discussionLog: [],
   timerSec: 0,
   timerRunning: false,
   timerInterval: null,
   autoNightSec: 0,
   autoNightInterval: null,
-  phaseToken: 0,  // 非同期コールバックの世代管理
-  pendingAiJob: null, // { type: 'day'|'night'|'intro', fn, fallbackFn }
+  phaseToken: 0,
+  judging: false,
+  comBusy: false,
+  pendingAiJob: null,
   voiceEnabled: true,
   lastSpokenText: '',
   joinUrl: '',
 };
 
 // ============================================================
-// DOM参照
+// DOM参照・設定復元
 // ============================================================
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 
-// APIキー一時保存（sessionStorage）
 const savedKey = sessionStorage.getItem('werewolf_gemini_api_key');
 if (savedKey) $('api-key').value = savedKey;
 $('api-key').addEventListener('input', () => {
   sessionStorage.setItem('werewolf_gemini_api_key', $('api-key').value.trim());
 });
+
+const savedModel = sessionStorage.getItem('werewolf_gemini_model');
+if (savedModel && !/gemini-2\.5-flash/.test(savedModel)) {
+  $('model-input').value = savedModel;
+}
+$('model-input').addEventListener('input', () => {
+  sessionStorage.setItem('werewolf_gemini_model', $('model-input').value.trim());
+});
+
 $('btn-clear-key').addEventListener('click', () => {
   $('api-key').value = '';
   sessionStorage.removeItem('werewolf_gemini_api_key');
@@ -513,6 +586,50 @@ $('btn-clear-key').addEventListener('click', () => {
 
 $('voice-rate').addEventListener('input', () => {
   $('voice-rate-val').textContent = Number($('voice-rate').value).toFixed(2);
+});
+
+// 利用可能なGeminiモデル一覧をAPIから取得してdatalistに反映
+$('btn-fetch-models').addEventListener('click', async () => {
+  const apiKey = $('api-key').value.trim();
+  const msgEl = $('model-fetch-msg');
+  if (!apiKey) {
+    msgEl.style.color = 'var(--danger)';
+    msgEl.textContent = '先にAPIキーを入力してください。';
+    return;
+  }
+  msgEl.style.color = 'var(--info)';
+  msgEl.textContent = 'モデル一覧を取得中...';
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    const models = (data.models || [])
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => String(m.name || '').replace(/^models\//, ''))
+      .filter(name => /gemini/i.test(name));
+
+    if (!models.length) {
+      msgEl.style.color = 'var(--danger)';
+      msgEl.textContent = '利用可能なGeminiモデルが見つかりませんでした。';
+      return;
+    }
+    const dl = $('model-datalist');
+    dl.innerHTML = models.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+
+    const preferred = models.find(m => m === 'gemini-3.5-flash-lite')
+      || models.find(m => /flash-lite/i.test(m))
+      || models.find(m => /flash/i.test(m))
+      || models[0];
+    if (preferred) {
+      $('model-input').value = preferred;
+      sessionStorage.setItem('werewolf_gemini_model', preferred);
+    }
+    msgEl.style.color = 'var(--ok)';
+    msgEl.textContent = `${models.length}件取得（選択中: ${preferred}）`;
+  } catch (err) {
+    msgEl.style.color = 'var(--danger)';
+    msgEl.textContent = `取得失敗: ${err.message}`;
+  }
 });
 
 // ============================================================
@@ -525,6 +642,18 @@ function addLog(text) {
   div.className = 'log-item';
   div.innerHTML = `<span style="color:#6d7599;">[${time}]</span> ${esc(text)}`;
   box.prepend(div);
+}
+
+function addChatMessage(speakerName, text) {
+  G.discussionLog.push({ day: G.day, speakerName, text });
+  $('discussion-card').classList.remove('hidden');
+  const box = $('chat-box');
+  const div = document.createElement('div');
+  div.className = 'chat-msg';
+  div.innerHTML = `<div class="who">🤖 ${esc(speakerName)}（${G.day}日目）</div><div>${esc(text)}</div>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  addLog(`💬 ${speakerName}「${text}」`);
 }
 
 function getJapaneseVoice() {
@@ -569,7 +698,6 @@ function speak(text) {
       uttr.onstart = () => { $('speaking-indicator').textContent = '🔊 読み上げ中...'; };
       uttr.onend = finish;
       uttr.onerror = finish;
-      // 一部ブラウザでonendが発火しない場合の安全タイマー
       const estMs = Math.max(4000, Math.min(35000, text.length * 260 / uttr.rate + 2500));
       setTimeout(finish, estMs);
       speechSynthesis.speak(uttr);
@@ -590,18 +718,18 @@ function setNarration(text, reason = '', shouldSpeak = true) {
 }
 
 // ============================================================
-// Gemini API 通信（構造化JSON判定）
+// Gemini API 通信（構造化JSON）
 // ============================================================
-async function callGeminiJSON(systemPrompt, userPayload) {
+async function callGeminiJSON(systemPrompt, userPayload, temperature = 0.4) {
   const apiKey = $('api-key').value.trim();
   if (!apiKey) {
     throw new Error('Gemini APIキーが入力されていません。右側の設定欄に入力してください。');
   }
-  const model = $('model-select').value || 'gemini-2.5-flash';
+  const rawModel = $('model-input').value.trim() || 'gemini-3.5-flash-lite';
+  const model = rawModel.replace(/^models\//, '');
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   $('ai-busy').classList.remove('hidden');
-  $('ai-error-box').classList.add('hidden');
 
   try {
     const res = await fetch(url, {
@@ -611,7 +739,7 @@ async function callGeminiJSON(systemPrompt, userPayload) {
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: JSON.stringify(userPayload, null, 2) }] }],
         generationConfig: {
-          temperature: 0.4,
+          temperature,
           responseMimeType: 'application/json',
         },
       }),
@@ -654,12 +782,264 @@ $('btn-ai-fallback').addEventListener('click', () => {
   }
 });
 
-// IDまたは名前からプレイヤーを柔軟に解決
 function resolvePlayer(idOrName) {
   if (!idOrName) return null;
   return G.players.find(p => p.id === idOrName)
       || G.players.find(p => p.name === idOrName)
       || null;
+}
+
+// ============================================================
+// COMプレイヤーの追加・削除・思考（カンニング防止）
+// ============================================================
+function addComPlayer() {
+  if (G.phase !== 'LOBBY') return;
+  let name = COM_NAMES.find(n => !G.players.some(p => p.name === n));
+  if (!name) {
+    let idx = 1;
+    while (G.players.some(p => p.name === `AIプレイヤー${idx}`)) idx++;
+    name = `AIプレイヤー${idx}`;
+  }
+  const com = {
+    id: 'com_' + Math.random().toString(36).slice(2, 10),
+    name,
+    conn: null,
+    connected: true,
+    isCom: true,
+    role: null,
+    alive: true,
+    roleConfirmed: true,
+    seerHistory: [],
+    lastGuardedId: null,
+  };
+  G.players.push(com);
+  addLog(`🤖 ${com.name}（COM）を追加しました。`);
+  broadcastState();
+  renderAll();
+}
+
+function removeComPlayer() {
+  if (G.phase !== 'LOBBY') return;
+  for (let i = G.players.length - 1; i >= 0; i--) {
+    if (G.players[i].isCom) {
+      const removed = G.players.splice(i, 1)[0];
+      addLog(`🤖 ${removed.name}（COM）を削除しました。`);
+      broadcastState();
+      renderAll();
+      return;
+    }
+  }
+}
+
+function buildComPrivateKnowledge(p) {
+  if (p.role === 'werewolf') {
+    const allies = G.players.filter(x => x.role === 'werewolf' && x.id !== p.id);
+    return allies.length
+      ? `あなたは人狼です。仲間の人狼：${allies.map(a => a.name + (a.alive ? '(生存)' : '(脱落)')).join('、')}`
+      : 'あなたは単独の人狼です。';
+  }
+  if (p.role === 'seer') {
+    if (!p.seerHistory.length) return 'あなたは占い師です。まだ誰も占っていません。';
+    return 'あなたは占い師です。これまでの占い結果：' + p.seerHistory.map(h =>
+      `${h.day}日目夜に「${h.targetName}」→${h.isWolf ? '人狼' : '人狼ではない'}`
+    ).join(' / ');
+  }
+  if (p.role === 'knight') {
+    const last = resolvePlayer(p.lastGuardedId);
+    return last ? `あなたは騎士です。前回護衛した相手：${last.name}` : 'あなたは騎士です。';
+  }
+  if (p.role === 'madman') {
+    return 'あなたは狂人（人狼陣営）です。人狼が誰かは分かりませんが、人狼陣営が勝つように村を混乱させてください。';
+  }
+  return 'あなたは市民です。特別な情報はありません。';
+}
+
+async function runComDiscussion() {
+  if (G.phase !== 'DAY_DISCUSS' || G.comBusy) return;
+  const aliveComs = G.players.filter(p => p.alive && p.isCom);
+  if (!aliveComs.length) return;
+
+  const token = G.phaseToken;
+  G.comBusy = true;
+  renderControls();
+
+  const systemPrompt = `あなたは人狼ゲームの複数COMプレイヤーを同時に演じるAIです。
+各COMプレイヤーは自分の役職と「privateKnowledge」だけを知っており、他のプレイヤーの役職は知りません。
+それぞれの役職らしく、日本語で自然な議論発言（1人あたり25〜60文字程度の短い1〜2文）を生成してください。
+- 占い師COMは、人狼を見つけていれば積極的にカミングアウトして伝えてよいです。
+- 人狼・狂人COMは、自分の正体を隠しつつ市民らしく振る舞うか、怪しい人を指摘したり偽の主張をしても構いません。
+- 必ずJSONのみを返してください。
+
+【出力JSONスキーマ】
+{
+  "speeches": [
+    { "playerId": "プレイヤーid", "text": "発言内容" }
+  ]
+}`;
+
+  const payload = {
+    day: G.day,
+    alivePlayers: G.players.filter(p => p.alive).map(p => ({ id: p.id, name: p.name })),
+    deadPlayers: G.players.filter(p => !p.alive).map(p => ({ id: p.id, name: p.name })),
+    pastEvents: G.history.slice(-6),
+    recentDiscussion: G.discussionLog.slice(-10),
+    comSpeakers: aliveComs.map(p => ({
+      id: p.id,
+      name: p.name,
+      myRole: p.role,
+      privateKnowledge: buildComPrivateKnowledge(p),
+    })),
+  };
+
+  try {
+    const res = await callGeminiJSON(systemPrompt, payload, 0.75);
+    const speeches = Array.isArray(res?.speeches) ? res.speeches : [];
+    for (const s of speeches) {
+      if (token !== G.phaseToken || G.phase !== 'DAY_DISCUSS') break;
+      const speaker = aliveComs.find(p => p.id === s.playerId) || resolvePlayer(s.playerId);
+      if (speaker && speaker.alive && s.text) {
+        addChatMessage(speaker.name, String(s.text).trim());
+        await sleep(500, token);
+      }
+    }
+  } catch (err) {
+    addLog(`⚠️ COM発言生成エラー: ${err.message}`);
+  } finally {
+    G.comBusy = false;
+    renderControls();
+  }
+}
+
+async function runComDayVotes(token) {
+  const aliveComs = G.players.filter(p => p.alive && p.isCom && !G.votes[p.id]);
+  if (!aliveComs.length) return;
+
+  const aliveAll = G.players.filter(p => p.alive);
+  const systemPrompt = `あなたは人狼ゲームの複数COMプレイヤーの思考エンジンです。
+各COMプレイヤーは自分の役職と「privateKnowledge」だけを知っています（他人の秘密役職は知りません）。
+過去の経過と議論を踏まえ、各COMプレイヤーが「自分以外の生存者」から誰に追放投票すべきか戦略的に決定してください。
+- 人狼COMは原則として仲間以外の人間を狙います。
+- 占い師COMが人狼を発見している場合は、その人狼に投票します。
+- 必ずJSONのみを返してください。
+
+【出力JSONスキーマ】
+{
+  "votes": [
+    { "voterId": "投票するCOMのid", "targetId": "投票先の生存プレイヤーid" }
+  ]
+}`;
+
+  const payload = {
+    day: G.day,
+    alivePlayers: aliveAll.map(p => ({ id: p.id, name: p.name })),
+    pastEvents: G.history.slice(-6),
+    recentDiscussion: G.discussionLog.slice(-12),
+    comVoters: aliveComs.map(p => ({
+      id: p.id,
+      name: p.name,
+      myRole: p.role,
+      privateKnowledge: buildComPrivateKnowledge(p),
+    })),
+  };
+
+  let aiVotes = [];
+  try {
+    const res = await callGeminiJSON(systemPrompt, payload, 0.5);
+    if (Array.isArray(res?.votes)) aiVotes = res.votes;
+  } catch (err) {
+    addLog(`⚠️ COM投票思考エラーのためランダム投票に切替: ${err.message}`);
+  }
+
+  for (const com of aliveComs) {
+    if (token !== G.phaseToken || G.phase !== 'DAY_VOTE') return;
+    if (G.votes[com.id]) continue;
+
+    await sleep(650, token);
+    if (token !== G.phaseToken || G.phase !== 'DAY_VOTE') return;
+
+    const picked = aiVotes.find(v => v.voterId === com.id);
+    let target = picked ? resolvePlayer(picked.targetId) : null;
+    if (!target || !target.alive || target.id === com.id) {
+      let cands = aliveAll.filter(p => p.id !== com.id);
+      if (com.role === 'werewolf') {
+        const nonWolves = cands.filter(p => p.role !== 'werewolf');
+        if (nonWolves.length) cands = nonWolves;
+      }
+      target = cands[Math.floor(Math.random() * cands.length)];
+    }
+
+    if (target) {
+      G.votes[com.id] = target.id;
+      addLog(`🗳️ ${com.name}（COM）が投票しました。`);
+      broadcastState();
+      renderAll();
+      checkAllVotedAndJudge();
+    }
+  }
+}
+
+async function runComNightAction(actor, actionType, token) {
+  if (token !== G.phaseToken || G.phase !== 'NIGHT') return;
+
+  let candidates = [];
+  if (actionType === 'attack') {
+    candidates = G.players.filter(p => p.alive && p.role !== 'werewolf');
+  } else {
+    candidates = G.players.filter(p => p.alive && p.id !== actor.id);
+  }
+  if (!candidates.length) {
+    forceNextNightStep();
+    return;
+  }
+
+  const actionDesc = actionType === 'attack'
+    ? '人狼として今夜襲撃して排除すべき最も脅威な人間（占い師らしき人や推理が鋭い人など）を1人選んでください。'
+    : actionType === 'divine'
+    ? '占い師として今夜正体を確かめるべき相手を1人選んでください（まだ占っていない相手を優先）。'
+    : '騎士として今夜人狼の襲撃から守るべき重要な人物（占い師らしき人など）を1人選んでください。';
+
+  const systemPrompt = `あなたは人狼ゲームのCOMプレイヤー（${actor.name}）の思考エンジンです。
+${actionDesc}
+候補(candidates)の中から必ず1名のidを選び、JSONのみを返してください。
+【出力JSONスキーマ】
+{ "targetId": "選んだ候補のid" }`;
+
+  const payload = {
+    day: G.day,
+    myRole: actor.role,
+    privateKnowledge: buildComPrivateKnowledge(actor),
+    candidates: candidates.map(c => ({ id: c.id, name: c.name })),
+    pastEvents: G.history.slice(-6),
+    recentDiscussion: G.discussionLog.slice(-10),
+  };
+
+  let target = null;
+  try {
+    const res = await callGeminiJSON(systemPrompt, payload, 0.5);
+    const resolved = resolvePlayer(res?.targetId);
+    if (resolved && candidates.some(c => c.id === resolved.id)) {
+      target = resolved;
+    }
+  } catch (err) {
+    addLog(`⚠️ COM夜行動エラー（ランダム選択に切替）: ${err.message}`);
+  }
+
+  if (!target) {
+    target = candidates[Math.floor(Math.random() * candidates.length)];
+  }
+
+  if (!(await sleep(1800, token))) return;
+  if (token !== G.phaseToken || G.phase !== 'NIGHT') return;
+
+  if (actionType === 'attack') {
+    handleNightAction(actor, { action: 'attack', targetId: target.id });
+  } else if (actionType === 'divine') {
+    handleNightAction(actor, { action: 'divine', targetId: target.id });
+    if (!(await sleep(1200, token))) return;
+    handleNightAction(actor, { action: 'divine_confirm' });
+  } else if (actionType === 'guard') {
+    handleNightAction(actor, { action: 'guard', targetId: target.id });
+  }
 }
 
 // ============================================================
@@ -689,6 +1069,8 @@ function updateRoleConfigUI() {
   }
 
   $('btn-start-game').disabled = (G.phase !== 'LOBBY') || total < 3 || villager < 0 || w >= (total - w);
+  $('btn-add-com').disabled = G.phase !== 'LOBBY';
+  $('btn-del-com').disabled = G.phase !== 'LOBBY' || !G.players.some(p => p.isCom);
 }
 
 ['cfg-werewolf', 'cfg-seer', 'cfg-knight', 'cfg-madman'].forEach(id => {
@@ -696,9 +1078,38 @@ function updateRoleConfigUI() {
 });
 
 // ============================================================
-// PeerJS マルチプレイ管理
+// PeerJS マルチプレイ管理＆QRコード描画
 // ============================================================
 let peer = null;
+
+function renderQRCode(url) {
+  const qrBox = $('qr');
+  qrBox.innerHTML = '';
+  try {
+    if (typeof qrcode === 'function') {
+      const qr = qrcode(0, 'L');
+      qr.addData(url);
+      qr.make();
+      qrBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0 });
+      const svg = qrBox.querySelector('svg');
+      if (svg) {
+        svg.style.width = '180px';
+        svg.style.height = '180px';
+        svg.style.display = 'block';
+      }
+    } else {
+      throw new Error('qrcode library not loaded');
+    }
+  } catch (e) {
+    const img = document.createElement('img');
+    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}`;
+    img.alt = '参加用QRコード';
+    img.width = 180;
+    img.height = 180;
+    img.style.display = 'block';
+    qrBox.appendChild(img);
+  }
+}
 
 function initPeer() {
   if (typeof Peer === 'undefined') {
@@ -711,52 +1122,18 @@ function initPeer() {
     const base = location.href.replace(/[^/]*$/, '');
     G.joinUrl = `${base}player.html?host=${encodeURIComponent(id)}`;
     $('join-url').textContent = G.joinUrl;
-    const qrBox = $('qr');
-    qrBox.innerHTML = '';
-    try {
-      if (typeof qrcode === 'function') {
-        const qr = qrcode(0, 'L');
-        qr.addData(G.joinUrl);
-        qr.make();
-        qrBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0 });
-        const svg = qrBox.querySelector('svg');
-        if (svg) {
-          svg.style.width = '180px';
-          svg.style.height = '180px';
-          svg.style.display = 'block';
-        }
-      } else {
-        throw new Error('qrcode library not loaded');
-      }
-    } catch (e) {
-      // 万が一ライブラリが使えない場合のフォールバック
-      const img = document.createElement('img');
-      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(G.joinUrl)}`;
-      img.alt = '参加用QRコード';
-      img.width = 180;
-      img.height = 180;
-      img.style.display = 'block';
-      qrBox.appendChild(img);
-    }
+    renderQRCode(G.joinUrl);
   });
 
   peer.on('connection', conn => {
     conn.on('data', msg => handlePlayerMessage(conn, msg));
     conn.on('close', () => {
       const p = G.players.find(x => x.conn === conn);
-      if (p) {
-        p.connected = false;
-        p.conn = null;
-        renderAll();
-      }
+      if (p) { p.connected = false; p.conn = null; renderAll(); }
     });
     conn.on('error', () => {
       const p = G.players.find(x => x.conn === conn);
-      if (p) {
-        p.connected = false;
-        p.conn = null;
-        renderAll();
-      }
+      if (p) { p.connected = false; p.conn = null; renderAll(); }
     });
   });
 
@@ -769,10 +1146,17 @@ function sendTo(conn, payload) {
   try { if (conn && conn.open) conn.send(payload); } catch (e) {}
 }
 
+function checkAllVotedAndJudge() {
+  if (G.phase !== 'DAY_VOTE' || G.judging) return;
+  const alivePlayers = G.players.filter(p => p.alive);
+  if (alivePlayers.length > 0 && alivePlayers.every(p => G.votes[p.id])) {
+    runDayVoteJudgement();
+  }
+}
+
 function handlePlayerMessage(conn, msg) {
   if (!msg || typeof msg !== 'object') return;
 
-  // 参加または再接続
   if (msg.type === 'join') {
     const reqId = String(msg.playerId || '').trim();
     const rawName = String(msg.name || '').trim().slice(0, 14);
@@ -781,11 +1165,9 @@ function handlePlayerMessage(conn, msg) {
       return;
     }
 
-    // 既存プレイヤーの再接続チェック
-    let existing = reqId ? G.players.find(p => p.id === reqId) : null;
+    let existing = reqId ? G.players.find(p => p.id === reqId && !p.isCom) : null;
     if (!existing && G.phase !== 'LOBBY') {
-      // ゲーム中でも同名・切断中なら復帰を許可
-      existing = G.players.find(p => p.name === rawName && !p.connected);
+      existing = G.players.find(p => p.name === rawName && !p.isCom && !p.connected);
     }
 
     if (existing) {
@@ -804,7 +1186,6 @@ function handlePlayerMessage(conn, msg) {
       return;
     }
 
-    // 重複名対策
     let uniqueName = rawName;
     let suffix = 2;
     while (G.players.some(p => p.name === uniqueName)) {
@@ -817,6 +1198,7 @@ function handlePlayerMessage(conn, msg) {
       name: uniqueName,
       conn,
       connected: true,
+      isCom: false,
       role: null,
       alive: true,
       roleConfirmed: false,
@@ -834,7 +1216,6 @@ function handlePlayerMessage(conn, msg) {
   const player = G.players.find(p => p.conn === conn || (msg.playerId && p.id === msg.playerId));
   if (!player) return;
 
-  // 役職確認完了
   if (msg.type === 'confirm_role' && G.phase === 'ROLE_CHECK') {
     player.roleConfirmed = true;
     broadcastState();
@@ -842,7 +1223,6 @@ function handlePlayerMessage(conn, msg) {
     return;
   }
 
-  // 昼の投票
   if (msg.type === 'vote' && G.phase === 'DAY_VOTE') {
     if (!player.alive) return;
     const target = G.players.find(p => p.id === msg.targetId && p.alive && p.id !== player.id);
@@ -851,41 +1231,34 @@ function handlePlayerMessage(conn, msg) {
     addLog(`🗳️ ${player.name} が投票しました。`);
     broadcastState();
     renderAll();
-
-    // 生存者全員が投票完了したら自動でAI判定へ
-    const alivePlayers = G.players.filter(p => p.alive);
-    if (alivePlayers.every(p => G.votes[p.id])) {
-      runDayVoteJudgement();
-    }
+    checkAllVotedAndJudge();
     return;
   }
 
-  // 夜のアクション
   if (msg.type === 'night_action' && G.phase === 'NIGHT') {
     handleNightAction(player, msg);
   }
 }
 
-// 各プレイヤーへ個別カスタマイズした現在状態を配信
 function broadcastState() {
   const aliveList = G.players.filter(p => p.alive).map(p => ({ id: p.id, name: p.name }));
   const allPublic = G.players.map(p => ({
     id: p.id,
     name: p.name,
     alive: p.alive,
+    isCom: !!p.isCom,
     voted: G.phase === 'DAY_VOTE' ? !!G.votes[p.id] : false,
     role: G.phase === 'GAME_OVER' ? p.role : null,
     roleName: G.phase === 'GAME_OVER' && p.role ? ROLES[p.role].name : null,
   }));
 
   for (const p of G.players) {
-    if (!p.conn || !p.connected) continue;
+    if (p.isCom || !p.conn || !p.connected) continue;
     const roleInfo = p.role ? ROLES[p.role] : null;
     const fellowWolves = (p.role === 'werewolf')
       ? G.players.filter(x => x.role === 'werewolf' && x.id !== p.id).map(x => ({ id: x.id, name: x.name, alive: x.alive }))
       : [];
 
-    // このプレイヤーが今、夜アクションを行うべきか
     let nightPrompt = null;
     if (G.phase === 'NIGHT' && p.alive) {
       if (G.nightStep === 'WEREWOLF' && p.role === 'werewolf') {
@@ -894,7 +1267,7 @@ function broadcastState() {
             action: 'attack',
             title: '🐺 人狼のターン：襲撃先を決定',
             note: fellowWolves.length > 0
-              ? '人狼が複数います。相談のうえ代表者1人がタップして決定してください。'
+              ? '人狼が複数います。代表者1人がタップして決定してください。'
               : '今夜襲撃する村人を1人選んでください。',
             targets: G.players.filter(x => x.alive && x.role !== 'werewolf').map(x => ({ id: x.id, name: x.name })),
           };
@@ -938,6 +1311,7 @@ function broadcastState() {
 
     sendTo(p.conn, {
       type: 'state',
+      gameId: G.gameId,
       phase: G.phase,
       day: G.day,
       me: {
@@ -953,7 +1327,7 @@ function broadcastState() {
       },
       players: allPublic,
       aliveTargetsForVote: aliveList.filter(x => x.id !== p.id),
-      voteReveal: G.lastVoteReveal,
+      voteHistory: G.voteHistory,
       nightPrompt,
       narration: G.narration,
       winner: G.winner,
@@ -1039,11 +1413,13 @@ function startGame() {
     return;
   }
 
+  G.gameId = 'g_' + Date.now().toString(36);
   G.phaseToken++;
+  G.judging = false;
+  G.comBusy = false;
   clearTimers();
   stopSpeech();
 
-  // 役職デッキ生成＆配布
   const deck = [];
   for (let i = 0; i < G.roleConfig.werewolf; i++) deck.push('werewolf');
   for (let i = 0; i < G.roleConfig.seer; i++) deck.push('seer');
@@ -1055,7 +1431,7 @@ function startGame() {
   G.players.forEach((p, idx) => {
     p.role = shuffled[idx];
     p.alive = true;
-    p.roleConfirmed = false;
+    p.roleConfirmed = !!p.isCom;
     p.seerHistory = [];
     p.lastGuardedId = null;
   });
@@ -1063,9 +1439,12 @@ function startGame() {
   G.day = 1;
   G.phase = 'ROLE_CHECK';
   G.votes = {};
-  G.lastVoteReveal = null;
+  G.voteHistory = [];
   G.winner = null;
   G.history = [];
+  G.discussionLog = [];
+  $('chat-box').innerHTML = '';
+  $('discussion-card').classList.add('hidden');
   $('vote-reveal-card').classList.add('hidden');
   $('night-monitor').classList.add('hidden');
   $('ai-error-box').classList.add('hidden');
@@ -1078,6 +1457,7 @@ function startGame() {
 
 function startDayDiscuss(customNarration = null) {
   G.phaseToken++;
+  G.judging = false;
   clearTimers();
   G.phase = 'DAY_DISCUSS';
   G.votes = {};
@@ -1096,21 +1476,25 @@ function startDayDiscuss(customNarration = null) {
 }
 
 function startDayVote() {
-  G.phaseToken++;
+  const token = ++G.phaseToken;
+  G.judging = false;
   clearTimers();
   G.phase = 'DAY_VOTE';
   G.votes = {};
-  $('vote-reveal-card').classList.add('hidden');
 
   setNarration('議論を終了します。誰を村から追い出すか、各自のスマートフォンから投票してください。');
   broadcastState();
   renderAll();
+
+  runComDayVotes(token);
 }
 
 // ============================================================
 // 昼の投票判定（Gemini APIに判定を委任）
 // ============================================================
 async function runDayVoteJudgement() {
+  if (G.judging) return;
+  G.judging = true;
   const token = ++G.phaseToken;
   clearTimers();
 
@@ -1168,13 +1552,14 @@ async function runDayVoteJudgement() {
   };
 
   const applyResult = async (result) => {
+    G.judging = false;
     if (token !== G.phaseToken) return;
     const executed = resolvePlayer(result.executedPlayerId);
     if (executed && executed.alive) {
       executed.alive = false;
     }
 
-    G.lastVoteReveal = {
+    const revealObj = {
       day: G.day,
       pairs: votePairs,
       tally: sortedTally,
@@ -1182,6 +1567,7 @@ async function runDayVoteJudgement() {
       executedName: executed ? executed.name : null,
       tieBreakNote: result.tieBreakNote || '',
     };
+    G.voteHistory.unshift(revealObj);
 
     G.history.push(`${G.day}日目昼：投票により${executed ? executed.name + 'を追放' : '追放なし'}。`);
     G.phase = result.gameOver ? 'GAME_OVER' : 'VOTE_RESULT';
@@ -1194,7 +1580,6 @@ async function runDayVoteJudgement() {
 
     if (token !== G.phaseToken) return;
     if (!result.gameOver) {
-      // 投票開示を確認したあと自動で夜へ進むカウントダウン（10秒）
       startAutoNightCountdown(10);
     }
   };
@@ -1226,6 +1611,7 @@ async function runDayVoteJudgement() {
     const result = await callGeminiJSON(systemPrompt, payload);
     await applyResult(result);
   } catch (err) {
+    G.judging = false;
     showAiError(err, () => runDayVoteJudgement(), fallbackLocal);
   }
 }
@@ -1246,7 +1632,7 @@ function startAutoNightCountdown(sec) {
 }
 
 // ============================================================
-// 夜フェーズ（対面GM・音声自動進行）
+// 夜フェーズ（対面GM・音声自動進行＋COM自動行動）
 // ============================================================
 function sleep(ms, token) {
   return new Promise(resolve => setTimeout(() => resolve(token === G.phaseToken), ms));
@@ -1254,6 +1640,7 @@ function sleep(ms, token) {
 
 async function startNightPhase() {
   const token = ++G.phaseToken;
+  G.judging = false;
   clearTimers();
   G.phase = 'NIGHT';
   G.nightStep = 'INTRO';
@@ -1265,7 +1652,7 @@ async function startNightPhase() {
   renderAll();
 
   await setNarration('恐ろしい夜が訪れました。全員、目を閉じて伏せてください。');
-  if (!(await sleep(3000, token))) return;
+  if (!(await sleep(2500, token))) return;
 
   await runNightWerewolfStep(token);
 }
@@ -1273,11 +1660,18 @@ async function startNightPhase() {
 async function runNightWerewolfStep(token) {
   if (token !== G.phaseToken) return;
   G.nightStep = 'WEREWOLF';
-  updateNightMonitor('🐺 人狼のターン', '人狼の代表1人がスマホで襲撃先を決定するのを待っています...');
+  updateNightMonitor('🐺 人狼のターン', '人狼が襲撃先を決定するのを待っています...');
   broadcastState();
   renderAll();
 
   await setNarration('人狼の人は目を開けてください。そして、誰を襲うか決めてください。');
+  if (token !== G.phaseToken) return;
+
+  const aliveWolves = G.players.filter(p => p.alive && p.role === 'werewolf');
+  const hasHumanWolf = aliveWolves.some(p => !p.isCom);
+  if (!hasHumanWolf && aliveWolves.length > 0) {
+    await runComNightAction(aliveWolves[0], 'attack', token);
+  }
 }
 
 async function finishNightWerewolfStep(token) {
@@ -1285,21 +1679,20 @@ async function finishNightWerewolfStep(token) {
   updateNightMonitor('🐺 人狼のターン完了', '人狼は目を閉じてください...');
   broadcastState();
   await setNarration('人狼の人は目を閉じてください。');
-  if (!(await sleep(2500, token))) return;
+  if (!(await sleep(2200, token))) return;
 
   await runNightSeerStep(token);
 }
 
 async function runNightSeerStep(token) {
   if (token !== G.phaseToken) return;
-  // 配役に占い師がいなければスキップ
   if (G.roleConfig.seer <= 0) {
     await runNightKnightStep(token);
     return;
   }
 
   G.nightStep = 'SEER';
-  const aliveSeer = G.players.find(p => p.alive && p.role === 'seer');
+  const aliveSeers = G.players.filter(p => p.alive && p.role === 'seer');
   updateNightMonitor('🔮 占い師のターン', '占い師の操作を待っています...');
   broadcastState();
   renderAll();
@@ -1307,10 +1700,11 @@ async function runNightSeerStep(token) {
   await setNarration('占い師の人は目を開けてください。今夜、占いたい相手を1人選んでください。');
   if (token !== G.phaseToken) return;
 
-  // 占い師がすでに死亡している場合はダミー待機（死亡バレ防止）
-  if (!aliveSeer) {
-    if (!(await sleep(6000, token))) return;
+  if (aliveSeers.length === 0) {
+    if (!(await sleep(5000, token))) return;
     await finishNightSeerStep(token);
+  } else if (!aliveSeers.some(p => !p.isCom)) {
+    await runComNightAction(aliveSeers[0], 'divine', token);
   }
 }
 
@@ -1319,7 +1713,7 @@ async function finishNightSeerStep(token) {
   updateNightMonitor('🔮 占い師のターン完了', '占い師は目を閉じてください...');
   broadcastState();
   await setNarration('占い師の人は目を閉じてください。');
-  if (!(await sleep(2500, token))) return;
+  if (!(await sleep(2200, token))) return;
 
   await runNightKnightStep(token);
 }
@@ -1332,7 +1726,7 @@ async function runNightKnightStep(token) {
   }
 
   G.nightStep = 'KNIGHT';
-  const aliveKnight = G.players.find(p => p.alive && p.role === 'knight');
+  const aliveKnights = G.players.filter(p => p.alive && p.role === 'knight');
   updateNightMonitor('🛡️ 騎士のターン', '騎士の操作を待っています...');
   broadcastState();
   renderAll();
@@ -1340,9 +1734,11 @@ async function runNightKnightStep(token) {
   await setNarration('騎士の人は目を開けてください。今夜、人狼の襲撃から守る相手を1人選んでください。');
   if (token !== G.phaseToken) return;
 
-  if (!aliveKnight) {
-    if (!(await sleep(6000, token))) return;
+  if (aliveKnights.length === 0) {
+    if (!(await sleep(5000, token))) return;
     await finishNightKnightStep(token);
+  } else if (!aliveKnights.some(p => !p.isCom)) {
+    await runComNightAction(aliveKnights[0], 'guard', token);
   }
 }
 
@@ -1351,7 +1747,7 @@ async function finishNightKnightStep(token) {
   updateNightMonitor('🛡️ 騎士のターン完了', '騎士は目を閉じてください...');
   broadcastState();
   await setNarration('騎士の人は目を閉じてください。');
-  if (!(await sleep(2500, token))) return;
+  if (!(await sleep(2200, token))) return;
 
   await runNightJudgement(token);
 }
@@ -1359,9 +1755,8 @@ async function finishNightKnightStep(token) {
 function handleNightAction(player, msg) {
   const token = G.phaseToken;
 
-  // 人狼の襲撃（代表1人が押したら確定）
   if (msg.action === 'attack' && G.nightStep === 'WEREWOLF' && player.role === 'werewolf' && player.alive) {
-    if (G.nightActions.attackTargetId) return; // すでに代表が確定済み
+    if (G.nightActions.attackTargetId) return;
     const target = G.players.find(p => p.id === msg.targetId && p.alive && p.role !== 'werewolf');
     if (!target) return;
     G.nightActions.attackTargetId = target.id;
@@ -1371,7 +1766,6 @@ function handleNightAction(player, msg) {
     return;
   }
 
-  // 占い師の占い対象選択
   if (msg.action === 'divine' && G.nightStep === 'SEER' && player.role === 'seer' && player.alive) {
     if (G.nightActions.seerTargetId) return;
     const target = G.players.find(p => p.id === msg.targetId && p.alive && p.id !== player.id);
@@ -1384,7 +1778,6 @@ function handleNightAction(player, msg) {
     return;
   }
 
-  // 占い師が結果を確認して閉じる
   if (msg.action === 'divine_confirm' && G.nightStep === 'SEER' && player.role === 'seer' && player.alive) {
     if (G.nightActions.seerDone) return;
     G.nightActions.seerDone = true;
@@ -1392,7 +1785,6 @@ function handleNightAction(player, msg) {
     return;
   }
 
-  // 騎士の護衛対象選択
   if (msg.action === 'guard' && G.nightStep === 'KNIGHT' && player.role === 'knight' && player.alive) {
     if (G.nightActions.guardTargetId) return;
     const target = G.players.find(p => p.id === msg.targetId && p.alive && p.id !== player.id);
@@ -1408,7 +1800,8 @@ function handleNightAction(player, msg) {
 // 夜の結果判定（Gemini APIに判定を委任）
 // ============================================================
 async function runNightJudgement(token) {
-  if (token !== G.phaseToken) return;
+  if (token !== G.phaseToken || G.judging) return;
+  G.judging = true;
   G.nightStep = 'RESOLVE';
   updateNightMonitor('🌅 夜の判定中...', 'Gemini AIが今夜の結果と勝敗を判定しています...');
   broadcastState();
@@ -1456,6 +1849,7 @@ async function runNightJudgement(token) {
   };
 
   const applyResult = (result) => {
+    G.judging = false;
     if (token !== G.phaseToken) return;
     const killed = resolvePlayer(result.killedPlayerId);
     if (killed && killed.alive) {
@@ -1497,6 +1891,7 @@ async function runNightJudgement(token) {
     const result = await callGeminiJSON(systemPrompt, payload);
     applyResult(result);
   } catch (err) {
+    G.judging = false;
     showAiError(err, () => runNightJudgement(token), fallbackLocal);
   }
 }
@@ -1517,22 +1912,28 @@ function updateNightMonitor(title, sub) {
 }
 
 function resetToLobby() {
+  G.gameId = null;
   G.phaseToken++;
+  G.judging = false;
+  G.comBusy = false;
   clearTimers();
   stopSpeech();
   G.phase = 'LOBBY';
   G.day = 0;
   G.votes = {};
-  G.lastVoteReveal = null;
+  G.voteHistory = [];
   G.winner = null;
   G.history = [];
+  G.discussionLog = [];
   G.players.forEach(p => {
     p.role = null;
     p.alive = true;
-    p.roleConfirmed = false;
+    p.roleConfirmed = !!p.isCom;
     p.seerHistory = [];
     p.lastGuardedId = null;
   });
+  $('chat-box').innerHTML = '';
+  $('discussion-card').classList.add('hidden');
   $('vote-reveal-card').classList.add('hidden');
   $('night-monitor').classList.add('hidden');
   $('ai-error-box').classList.add('hidden');
@@ -1548,10 +1949,11 @@ function renderControls() {
   const box = $('action-buttons');
   box.innerHTML = '';
 
-  const addBtn = (label, cls, onClick) => {
+  const addBtn = (label, cls, onClick, disabled = false) => {
     const b = document.createElement('button');
     b.textContent = label;
     if (cls) b.className = cls;
+    b.disabled = disabled;
     b.addEventListener('click', onClick);
     box.appendChild(b);
   };
@@ -1566,6 +1968,9 @@ function renderControls() {
       renderControls();
     });
     addBtn('+1分', 'btn-sm', () => { G.timerSec += 60; updateTimerDisplay(); });
+    if (G.players.some(p => p.alive && p.isCom)) {
+      addBtn(G.comBusy ? '💬 COM思考中...' : '💬 COMに発言させる', 'btn-info', runComDiscussion, G.comBusy);
+    }
     addBtn('🗳️ 誰を村から追い出すか投票', 'btn-primary', startDayVote);
   } else if (G.phase === 'DAY_VOTE') {
     addBtn('未投票を締め切ってAI判定', 'btn-danger', () => {
@@ -1595,21 +2000,19 @@ function renderPlayers() {
 
   for (const p of G.players) {
     const div = document.createElement('div');
-    div.className = 'player-card' + (!p.alive ? ' dead' : '') + (!p.connected ? ' disconnected' : '');
+    div.className = 'player-card'
+      + (!p.alive ? ' dead' : '')
+      + (!p.connected ? ' disconnected' : '')
+      + (p.isCom ? ' is-com' : '');
 
     let tags = '';
+    if (p.isCom) tags += '<span class="tag tag-com">COM</span>';
     if (G.phase !== 'LOBBY') {
       tags += p.alive ? '<span class="tag tag-alive">生存</span>' : '<span class="tag tag-dead">脱落</span>';
     }
-    if (G.phase === 'ROLE_CHECK' && p.roleConfirmed) {
-      tags += '<span class="tag tag-voted">確認済</span>';
-    }
-    if (G.phase === 'DAY_VOTE' && p.alive && G.votes[p.id]) {
-      tags += '<span class="tag tag-voted">投票済</span>';
-    }
-    if (!p.connected) {
-      tags += '<span class="tag tag-off">切断中</span>';
-    }
+    if (G.phase === 'ROLE_CHECK' && p.roleConfirmed) tags += '<span class="tag tag-voted">確認済</span>';
+    if (G.phase === 'DAY_VOTE' && p.alive && G.votes[p.id]) tags += '<span class="tag tag-voted">投票済</span>';
+    if (!p.connected) tags += '<span class="tag tag-off">切断中</span>';
     if (G.phase === 'GAME_OVER' && p.role) {
       const r = ROLES[p.role];
       tags += `<span class="tag ${r.team === 'werewolves' ? 'tag-wolf' : 'tag-role'}">${r.icon} ${r.name}</span>`;
@@ -1628,6 +2031,7 @@ function renderPlayers() {
       k.addEventListener('click', () => {
         if (p.conn) try { p.conn.close(); } catch (e) {}
         G.players = G.players.filter(x => x.id !== p.id);
+        broadcastState();
         renderAll();
       });
       div.appendChild(k);
@@ -1638,21 +2042,24 @@ function renderPlayers() {
 
 function renderVoteReveal() {
   const card = $('vote-reveal-card');
-  if (!G.lastVoteReveal || (G.phase !== 'VOTE_RESULT' && G.phase !== 'GAME_OVER' && G.phase !== 'NIGHT')) {
+  if (!G.voteHistory.length) {
     card.classList.add('hidden');
     return;
   }
   card.classList.remove('hidden');
-  const vr = G.lastVoteReveal;
-  $('vote-tally-summary').textContent =
-    `${vr.day}日目 投票結果：` +
-    (vr.executedName ? `追放 → ${vr.executedName}` : '追放なし') +
-    (vr.tieBreakNote ? `（${vr.tieBreakNote}）` : '');
-
-  const list = $('vote-reveal-list');
-  list.innerHTML = vr.pairs.map(item =>
-    `<div class="vote-row"><span>${esc(item.voterName)}</span><span>➡ <strong>${esc(item.targetName)}</strong></span></div>`
-  ).join('');
+  const container = $('vote-history-container');
+  container.innerHTML = G.voteHistory.map(vr => `
+    <div class="vote-day-block">
+      <div style="font-size:13px; color:var(--accent); font-weight:bold;">
+        ${vr.day}日目 投票結果：${vr.executedName ? `追放 → ${esc(vr.executedName)}` : '追放なし'}${vr.tieBreakNote ? `（${esc(vr.tieBreakNote)}）` : ''}
+      </div>
+      <div class="vote-list">
+        ${vr.pairs.map(item =>
+          `<div class="vote-row"><span>${esc(item.voterName)}</span><span>➡ <strong>${esc(item.targetName)}</strong></span></div>`
+        ).join('')}
+      </div>
+    </div>
+  `).join('');
 }
 
 function renderHeader() {
@@ -1681,6 +2088,8 @@ function renderAll() {
 // ============================================================
 // ボタン配線＆初期化
 // ============================================================
+$('btn-add-com').addEventListener('click', addComPlayer);
+$('btn-del-com').addEventListener('click', removeComPlayer);
 $('btn-start-game').addEventListener('click', startGame);
 $('btn-reset-game').addEventListener('click', () => {
   if (confirm('現在のゲームを終了してロビーに戻りますか？')) resetToLobby();

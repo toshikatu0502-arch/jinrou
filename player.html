@@ -16,6 +16,7 @@
     --accent: #e8b84b;
     --danger: #e05252;
     --ok: #4ec782;
+    --info: #5aa3f0;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
@@ -23,7 +24,7 @@
     background: var(--bg);
     color: var(--text);
     min-height: 100dvh;
-    padding: 14px;
+    padding: 14px 14px 32px;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -34,10 +35,30 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 10px 14px;
+    padding: 8px 12px;
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .wake-pill {
+    width: auto;
+    padding: 4px 8px;
+    font-size: 11px;
+    border-radius: 999px;
+    background: #23273b;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .wake-pill.on {
+    background: #263b22;
+    border-color: var(--ok);
+    color: #9ff0b8;
   }
   .status-dot { font-size: 12px; color: var(--muted); }
   .status-dot.ok { color: var(--ok); }
@@ -47,12 +68,16 @@
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 16px;
+    padding: 15px;
   }
   .card h2 {
     font-size: 15px;
     color: var(--accent);
     margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
   }
   input[type="text"] {
     width: 100%;
@@ -66,7 +91,7 @@
   }
   button {
     width: 100%;
-    padding: 14px;
+    padding: 13px;
     font-size: 15px;
     font-weight: bold;
     border-radius: 10px;
@@ -81,6 +106,12 @@
   .btn-primary { background: var(--accent); color: #16161e; border-color: var(--accent); }
   .btn-danger { background: #6b222a; color: #ffe0e0; border-color: var(--danger); }
   .btn-ok { background: #1e5c3a; color: #d9ffea; border-color: var(--ok); }
+  .btn-xs {
+    width: auto;
+    padding: 4px 9px;
+    font-size: 11px;
+    border-radius: 6px;
+  }
 
   .role-toggle {
     background: linear-gradient(135deg, #22263f 0%, #17192b 100%);
@@ -91,8 +122,8 @@
     cursor: pointer;
     user-select: none;
   }
-  .role-icon { font-size: 42px; margin-bottom: 6px; }
-  .role-name { font-size: 24px; font-weight: bold; color: var(--accent); }
+  .role-icon { font-size: 40px; margin-bottom: 4px; }
+  .role-name { font-size: 23px; font-weight: bold; color: var(--accent); }
   .role-team { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .role-desc { font-size: 13px; line-height: 1.6; margin-top: 10px; text-align: left; color: #dce0f0; }
   .wolf-allies {
@@ -134,18 +165,137 @@
     color: var(--accent);
   }
 
+  /* 推理メモタイル */
+  .memo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .memo-tile {
+    background: var(--panel2);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+  }
+  .memo-tile.dead {
+    opacity: 0.55;
+    border-style: dashed;
+  }
+  .memo-tile-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--text);
+  }
+  .memo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 3px 7px;
+    border-radius: 6px;
+    width: fit-content;
+    background: #181b2a;
+    color: var(--muted);
+  }
+  .memo-note {
+    font-size: 11px;
+    color: #c7cde6;
+    word-break: break-word;
+    line-height: 1.35;
+  }
+  /* 仮説ごとの色分け */
+  .memo-tile.g-werewolf { border-color: #e05252; background: #2c171d; }
+  .memo-tile.g-werewolf .memo-badge { background: #5a1f26; color: #ffaaaa; }
+  .memo-tile.g-madman { border-color: #d97a3a; background: #2c1e16; }
+  .memo-tile.g-madman .memo-badge { background: #59331a; color: #ffd0a6; }
+  .memo-tile.g-suspect { border-color: #e8b84b; background: #2b2517; }
+  .memo-tile.g-suspect .memo-badge { background: #544318; color: #ffe399; }
+  .memo-tile.g-seer { border-color: #8f6ef5; background: #211a36; }
+  .memo-tile.g-seer .memo-badge { background: #3b2a69; color: #dac9ff; }
+  .memo-tile.g-knight { border-color: #5aa3f0; background: #182336; }
+  .memo-tile.g-knight .memo-badge { background: #223e66; color: #b5daff; }
+  .memo-tile.g-villager,
+  .memo-tile.g-white { border-color: #4ec782; background: #162920; }
+  .memo-tile.g-villager .memo-badge,
+  .memo-tile.g-white .memo-badge { background: #1f4f35; color: #a9f5c8; }
+
+  /* 仮説選択モーダル（ボトムシート風） */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 100;
+    padding: 12px;
+  }
+  .modal-sheet {
+    width: 100%;
+    max-width: 500px;
+    background: #1b1e2e;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .modal-title {
+    font-size: 15px;
+    font-weight: bold;
+    color: var(--accent);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .guess-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .guess-btn {
+    padding: 11px 8px;
+    font-size: 13px;
+    background: #242940;
+    border: 1.5px solid var(--border);
+  }
+  .guess-btn.active {
+    border-color: var(--accent);
+    background: #3a311e;
+    color: var(--accent);
+  }
+
+  .vote-day-block {
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #2a2f47;
+  }
+  .vote-day-block:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
   .vote-row {
     display: flex;
     justify-content: space-between;
-    padding: 8px 10px;
-    border-bottom: 1px solid #262a40;
-    font-size: 14px;
+    padding: 7px 6px;
+    border-bottom: 1px solid #23273d;
+    font-size: 13px;
   }
+  .vote-row:last-child { border-bottom: none; }
   .dead-banner {
     background: #3b1920;
     border: 1px solid var(--danger);
     border-radius: 10px;
-    padding: 12px;
+    padding: 11px;
     text-align: center;
     font-size: 14px;
     color: #ffc2c2;
@@ -175,7 +325,10 @@
 <body>
   <div class="topbar">
     <div><strong id="me-name">未参加</strong></div>
-    <div id="conn-status" class="status-dot">接続中...</div>
+    <div class="topbar-right">
+      <button id="btn-wakelock" type="button" class="wake-pill">💡 点灯待機</button>
+      <div id="conn-status" class="status-dot">接続中...</div>
+    </div>
   </div>
 
   <!-- 参加画面 -->
@@ -191,7 +344,7 @@
   <div id="game-area" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
     <div id="dead-banner" class="dead-banner hidden">💀 あなたは村から脱落しました（観戦モード）</div>
 
-    <!-- 役職カード（タップで開閉） -->
+    <!-- 1. 役職カード（タップで開閉） -->
     <div id="role-section" class="hidden">
       <div id="role-card" class="role-toggle">
         <div id="role-hidden-view">
@@ -212,21 +365,29 @@
       <button id="btn-confirm-role" class="btn-ok hidden" style="margin-top:10px;">役職を確認しました</button>
     </div>
 
-    <!-- 現在フェーズのアクションエリア -->
+    <!-- 2. 現在フェーズのアクションエリア -->
     <div id="action-card" class="card">
       <h2 id="phase-title">待機中</h2>
       <div id="narration-box" class="narration-mini" style="margin-bottom:12px;">ホストの開始を待っています...</div>
       <div id="action-body"></div>
     </div>
 
-    <!-- 投票開示エリア -->
+    <!-- 3. 推理メモ（仮説タイル：役職と投票履歴の間に配置） -->
+    <div id="memo-card" class="card hidden">
+      <h2>
+        <span>📝 推理メモ（タップで仮役職を選択）</span>
+        <button id="btn-clear-memo" type="button" class="btn-xs">全クリア</button>
+      </h2>
+      <div id="memo-grid" class="memo-grid"></div>
+    </div>
+
+    <!-- 4. 投票結果の履歴（1日目〜最新） -->
     <div id="vote-reveal-card" class="card hidden">
-      <h2>🗳️ 投票結果の開示</h2>
-      <div id="vote-reveal-summary" style="font-size:13px; color:var(--accent); margin-bottom:8px;"></div>
+      <h2>🗳️ 投票結果の履歴</h2>
       <div id="vote-reveal-body"></div>
     </div>
 
-    <!-- ゲーム終了・全員の役職一覧 -->
+    <!-- 5. ゲーム終了・全員の役職一覧 -->
     <div id="gameover-card" class="card hidden">
       <h2 id="winner-title">決着！</h2>
       <div id="all-roles-body"></div>
@@ -234,6 +395,19 @@
 
     <!-- 再接続ボタン -->
     <button id="btn-reconnect" class="hidden" style="margin-top:4px;">🔄 ホストに再接続</button>
+  </div>
+
+  <!-- 仮役職選択モーダル -->
+  <div id="memo-modal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-title">
+        <span id="memo-modal-name">プレイヤーの仮説</span>
+        <button id="btn-memo-close" type="button" class="btn-xs">閉じる</button>
+      </div>
+      <div id="memo-guess-grid" class="guess-grid"></div>
+      <input id="memo-note-input" type="text" maxlength="40" placeholder="一言メモ（例：1日目占いCO、発言が怪しい）" style="margin-bottom:0; font-size:14px; padding:10px;">
+      <button id="btn-memo-save-note" type="button" class="btn-primary" style="padding:10px; font-size:14px;">メモを保存して閉じる</button>
+    </div>
   </div>
 
 <script>
@@ -245,6 +419,17 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&
 const params = new URLSearchParams(location.search);
 const hostId = params.get('host');
 
+const GUESS_OPTIONS = [
+  { id: 'villager', label: '🧑 市民' },
+  { id: 'werewolf', label: '🐺 人狼' },
+  { id: 'seer',     label: '🔮 占い師' },
+  { id: 'knight',   label: '🛡️ 騎士' },
+  { id: 'madman',   label: '🃏 狂人' },
+  { id: 'white',    label: '⚪ 白確・味方' },
+  { id: 'suspect',  label: '❓ 怪しい' },
+  { id: '',         label: '✕ 未設定に戻す' },
+];
+
 let peer = null;
 let conn = null;
 let myPlayerId = sessionStorage.getItem('werewolf_player_id') || '';
@@ -253,8 +438,99 @@ let roleVisible = false;
 let selectedTargetId = null;
 let lastState = null;
 
+// 推理メモ（自分のスマホのみ保存）
+let memoGameId = sessionStorage.getItem('werewolf_memo_game_id') || '';
+let playerMemos = {}; // { [playerId]: { guess: string, note: string } }
+try {
+  playerMemos = JSON.parse(sessionStorage.getItem('werewolf_player_memos') || '{}') || {};
+} catch (e) { playerMemos = {}; }
+let editingMemoPlayerId = null;
+
 if (myName) $('input-name').value = myName;
 
+function saveMemos() {
+  try {
+    sessionStorage.setItem('werewolf_memo_game_id', memoGameId || '');
+    sessionStorage.setItem('werewolf_player_memos', JSON.stringify(playerMemos));
+  } catch (e) {}
+}
+
+// ============================================================
+// 画面常時点灯（Screen Wake Lock API）
+// ============================================================
+let wakeLock = null;
+let wantWakeLock = true;
+
+function updateWakeLockUI() {
+  const btn = $('btn-wakelock');
+  if (!('wakeLock' in navigator)) {
+    btn.textContent = '💡 常時点灯非対応';
+    btn.classList.remove('on');
+    return;
+  }
+  if (wakeLock && !wakeLock.released) {
+    btn.textContent = '💡 常時点灯: ON';
+    btn.classList.add('on');
+  } else if (wantWakeLock) {
+    btn.textContent = '💡 タップで点灯ON';
+    btn.classList.remove('on');
+  } else {
+    btn.textContent = '💡 常時点灯: OFF';
+    btn.classList.remove('on');
+  }
+}
+
+async function requestWakeLock() {
+  if (!wantWakeLock || !('wakeLock' in navigator)) {
+    updateWakeLockUI();
+    return;
+  }
+  if (wakeLock && !wakeLock.released) {
+    updateWakeLockUI();
+    return;
+  }
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => {
+      wakeLock = null;
+      updateWakeLockUI();
+    });
+  } catch (e) {
+    // ユーザー操作前などで失敗した場合は次回タップで再取得
+  }
+  updateWakeLockUI();
+}
+
+async function releaseWakeLock() {
+  if (wakeLock) {
+    try { await wakeLock.release(); } catch (e) {}
+    wakeLock = null;
+  }
+  updateWakeLockUI();
+}
+
+$('btn-wakelock').addEventListener('click', () => {
+  wantWakeLock = !wantWakeLock;
+  if (wantWakeLock) requestWakeLock();
+  else releaseWakeLock();
+});
+
+// 画面復帰時および任意のユーザー操作時に自動で常時点灯を維持
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && wantWakeLock) {
+    requestWakeLock();
+  }
+});
+document.addEventListener('pointerdown', () => {
+  if (wantWakeLock && (!wakeLock || wakeLock.released)) {
+    requestWakeLock();
+  }
+}, { passive: true });
+requestWakeLock();
+
+// ============================================================
+// PeerJS 接続管理
+// ============================================================
 function setStatus(text, cls) {
   const el = $('conn-status');
   el.textContent = text;
@@ -283,7 +559,6 @@ function connectHost() {
     conn.on('open', () => {
       setStatus('接続済み', 'ok');
       $('btn-reconnect').classList.add('hidden');
-      // 以前参加していた場合は自動で再接続ハンドシェイク
       if (myPlayerId && myName) {
         sendMsg({ type: 'join', playerId: myPlayerId, name: myName });
       }
@@ -319,9 +594,16 @@ function onHostMessage(msg) {
     $('me-name').textContent = myName;
     $('join-card').classList.add('hidden');
     $('game-area').classList.remove('hidden');
+    requestWakeLock();
     return;
   }
   if (msg.type === 'state') {
+    // 新しいゲームが始まったら前回の推理メモを自動リセット（同一ゲーム内の再接続では保持）
+    if (msg.gameId && msg.gameId !== memoGameId) {
+      memoGameId = msg.gameId;
+      playerMemos = {};
+      saveMemos();
+    }
     const prevPhase = lastState?.phase;
     const prevNightAction = lastState?.nightPrompt?.action;
     if (prevPhase !== msg.phase || prevNightAction !== msg.nightPrompt?.action) {
@@ -333,6 +615,7 @@ function onHostMessage(msg) {
 }
 
 $('btn-join').addEventListener('click', () => {
+  requestWakeLock();
   const name = $('input-name').value.trim();
   if (!name) {
     $('join-err').textContent = 'ニックネームを入力してください。';
@@ -343,7 +626,10 @@ $('btn-join').addEventListener('click', () => {
   sendMsg({ type: 'join', playerId: myPlayerId, name });
 });
 
-$('btn-reconnect').addEventListener('click', connectHost);
+$('btn-reconnect').addEventListener('click', () => {
+  requestWakeLock();
+  connectHost();
+});
 
 $('role-card').addEventListener('click', () => {
   roleVisible = !roleVisible;
@@ -359,6 +645,109 @@ $('btn-confirm-role').addEventListener('click', () => {
 });
 
 // ============================================================
+// 推理メモ（仮説タイル）操作
+// ============================================================
+function openMemoModal(player) {
+  editingMemoPlayerId = player.id;
+  $('memo-modal-name').textContent = `${player.name} の仮役職・メモ`;
+  const current = playerMemos[player.id] || { guess: '', note: '' };
+  $('memo-note-input').value = current.note || '';
+
+  const grid = $('memo-guess-grid');
+  grid.innerHTML = '';
+  for (const opt of GUESS_OPTIONS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'guess-btn' + (current.guess === opt.id ? ' active' : '');
+    b.textContent = opt.label;
+    b.addEventListener('click', () => {
+      const noteText = $('memo-note-input').value.trim();
+      if (!opt.id && !noteText) {
+        delete playerMemos[editingMemoPlayerId];
+      } else {
+        playerMemos[editingMemoPlayerId] = { guess: opt.id, note: noteText };
+      }
+      saveMemos();
+      closeMemoModal();
+      if (lastState) renderMemoGrid(lastState);
+    });
+    grid.appendChild(b);
+  }
+
+  $('memo-modal').classList.remove('hidden');
+}
+
+function closeMemoModal() {
+  editingMemoPlayerId = null;
+  $('memo-modal').classList.add('hidden');
+}
+
+$('btn-memo-close').addEventListener('click', closeMemoModal);
+$('memo-modal').addEventListener('click', e => {
+  if (e.target === $('memo-modal')) closeMemoModal();
+});
+$('btn-memo-save-note').addEventListener('click', () => {
+  if (!editingMemoPlayerId) return;
+  const current = playerMemos[editingMemoPlayerId] || { guess: '', note: '' };
+  const noteText = $('memo-note-input').value.trim();
+  if (!current.guess && !noteText) {
+    delete playerMemos[editingMemoPlayerId];
+  } else {
+    playerMemos[editingMemoPlayerId] = { guess: current.guess, note: noteText };
+  }
+  saveMemos();
+  closeMemoModal();
+  if (lastState) renderMemoGrid(lastState);
+});
+
+$('btn-clear-memo').addEventListener('click', () => {
+  if (confirm('推理メモをすべてクリアしますか？')) {
+    playerMemos = {};
+    saveMemos();
+    if (lastState) renderMemoGrid(lastState);
+  }
+});
+
+function renderMemoGrid(st) {
+  const card = $('memo-card');
+  if (st.phase === 'LOBBY') {
+    card.classList.add('hidden');
+    return;
+  }
+  card.classList.remove('hidden');
+  const grid = $('memo-grid');
+  grid.innerHTML = '';
+
+  for (const p of st.players) {
+    const m = playerMemos[p.id] || { guess: '', note: '' };
+    const opt = GUESS_OPTIONS.find(o => o.id === m.guess);
+    const isMe = p.id === st.me.id;
+
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'memo-tile'
+      + (!p.alive ? ' dead' : '')
+      + (m.guess ? ` g-${m.guess}` : '');
+
+    const statusBadge = !p.alive
+      ? '<span style="font-size:10px; color:#f29494;">脱落</span>'
+      : (isMe ? '<span style="font-size:10px; color:#e8b84b;">自分</span>' : '');
+
+    const guessLabel = (opt && opt.id) ? opt.label : '未設定（タップ）';
+    tile.innerHTML = `
+      <div class="memo-tile-head">
+        <span>${esc(p.name)}</span>
+        ${statusBadge}
+      </div>
+      <div class="memo-badge">${esc(guessLabel)}</div>
+      ${m.note ? `<div class="memo-note">${esc(m.note)}</div>` : ''}
+    `;
+    tile.addEventListener('click', () => openMemoModal(p));
+    grid.appendChild(tile);
+  }
+}
+
+// ============================================================
 // 画面描画
 // ============================================================
 function renderState(st) {
@@ -367,7 +756,7 @@ function renderState(st) {
   $('narration-box').textContent = st.narration || '';
   $('dead-banner').classList.toggle('hidden', st.phase === 'LOBBY' || me.alive);
 
-  // 役職カード
+  // 1. 役職カード
   const hasRole = !!(me.role && me.roleInfo);
   $('role-section').classList.toggle('hidden', !hasRole);
   if (hasRole) {
@@ -395,7 +784,7 @@ function renderState(st) {
     $('btn-confirm-role').classList.toggle('hidden', !(st.phase === 'ROLE_CHECK' && !me.roleConfirmed));
   }
 
-  // フェーズ別アクションエリア
+  // 2. フェーズ別アクションエリア
   const titleEl = $('phase-title');
   const bodyEl = $('action-body');
   bodyEl.innerHTML = '';
@@ -410,7 +799,7 @@ function renderState(st) {
       : '<p style="font-size:13px; color:var(--muted);">上のカードをタップして役職を確認し、「役職を確認しました」を押してください。</p>';
   } else if (st.phase === 'DAY_DISCUSS') {
     titleEl.textContent = `☀️ ${st.day}日目・昼の議論`;
-    bodyEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">全員で話し合ってください。議論が終わるとホストが投票を開始します。</p>';
+    bodyEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">全員で話し合ってください。下の推理メモに仮説を記録できます。</p>';
   } else if (st.phase === 'DAY_VOTE') {
     titleEl.textContent = `🗳️ ${st.day}日目・追放投票`;
     if (!me.alive) {
@@ -466,22 +855,29 @@ function renderState(st) {
     bodyEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">お疲れさまでした！下の全員の役職一覧をご覧ください。</p>';
   }
 
-  // 投票結果開示
+  // 3. 推理メモ（仮説タイル）
+  renderMemoGrid(st);
+
+  // 4. 投票結果の履歴（全日程）
   const vrCard = $('vote-reveal-card');
-  if (st.voteReveal && (st.phase === 'VOTE_RESULT' || st.phase === 'NIGHT' || st.phase === 'GAME_OVER')) {
+  const hist = Array.isArray(st.voteHistory) ? st.voteHistory : [];
+  if (hist.length > 0) {
     vrCard.classList.remove('hidden');
-    $('vote-reveal-summary').textContent =
-      `${st.voteReveal.day}日目：` +
-      (st.voteReveal.executedName ? `${st.voteReveal.executedName} さんが追放` : '追放なし') +
-      (st.voteReveal.tieBreakNote ? `（${st.voteReveal.tieBreakNote}）` : '');
-    $('vote-reveal-body').innerHTML = st.voteReveal.pairs.map(p =>
-      `<div class="vote-row"><span>${esc(p.voterName)}</span><span>➡ <strong>${esc(p.targetName)}</strong></span></div>`
-    ).join('');
+    $('vote-reveal-body').innerHTML = hist.map(vr => `
+      <div class="vote-day-block">
+        <div style="font-size:13px; color:var(--accent); font-weight:bold; margin-bottom:6px;">
+          ${vr.day}日目：${vr.executedName ? `${esc(vr.executedName)} さんが追放` : '追放なし'}${vr.tieBreakNote ? `（${esc(vr.tieBreakNote)}）` : ''}
+        </div>
+        ${vr.pairs.map(p =>
+          `<div class="vote-row"><span>${esc(p.voterName)}</span><span>➡ <strong>${esc(p.targetName)}</strong></span></div>`
+        ).join('')}
+      </div>
+    `).join('');
   } else {
     vrCard.classList.add('hidden');
   }
 
-  // ゲーム終了時の全役職公開
+  // 5. ゲーム終了時の全役職公開
   const goCard = $('gameover-card');
   if (st.phase === 'GAME_OVER') {
     goCard.classList.remove('hidden');
