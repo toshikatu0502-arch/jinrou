@@ -218,7 +218,6 @@
     word-break: break-word;
     line-height: 1.35;
   }
-  /* 仮説ごとの色分け */
   .memo-tile.g-werewolf { border-color: #e05252; background: #2c171d; }
   .memo-tile.g-werewolf .memo-badge { background: #5a1f26; color: #ffaaaa; }
   .memo-tile.g-madman { border-color: #d97a3a; background: #2c1e16; }
@@ -240,11 +239,11 @@
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.7);
+    background: rgba(0, 0, 0, 0.72);
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    z-index: 100;
+    z-index: 120;
     padding: 12px;
   }
   .modal-sheet {
@@ -283,16 +282,238 @@
     color: var(--accent);
   }
 
+  /* 専用：投票結果確認画面（フルスクリーン切替） */
+  #vote-confirm-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: var(--bg);
+    overflow-y: auto;
+    padding: 14px 14px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .vc-inner {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+  }
+  .vc-header {
+    text-align: center;
+    padding: 6px 0 2px;
+  }
+  .vc-header h1 {
+    font-size: 18px;
+    color: var(--accent);
+  }
+  .vc-header p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .vc-outcome {
+    border-radius: 14px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .vc-outcome.executed {
+    background: linear-gradient(135deg, #4b1820 0%, #2a1118 100%);
+    border: 2px solid var(--danger);
+  }
+  .vc-outcome.none {
+    background: linear-gradient(135deg, #1f253d 0%, #151828 100%);
+    border: 2px solid #566399;
+  }
+  .vc-outcome-label {
+    font-size: 12px;
+    color: #ffbbbb;
+    letter-spacing: 0.05em;
+  }
+  .vc-outcome.none .vc-outcome-label { color: var(--muted); }
+  .vc-outcome-name {
+    font-size: 24px;
+    font-weight: bold;
+    color: #ffffff;
+    margin-top: 4px;
+  }
+  .vc-outcome-note {
+    font-size: 12px;
+    color: #ffd9a8;
+    margin-top: 6px;
+    line-height: 1.45;
+  }
+  .vc-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .vc-tab {
+    padding: 9px 8px;
+    font-size: 12px;
+    border-radius: 10px;
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+  }
+  .vc-tab.active {
+    background: #272d47;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .vc-group-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .vc-target-card {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .vc-target-card.is-executed {
+    border-color: var(--danger);
+    background: #24141a;
+  }
+  .vc-target-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .vc-target-name {
+    font-size: 16px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .vc-exec-badge {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--danger);
+    color: #fff;
+    font-weight: bold;
+  }
+  .vc-count-pill {
+    font-size: 14px;
+    font-weight: bold;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #2d3352;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .vc-target-card.is-executed .vc-count-pill {
+    background: #611f28;
+    color: #ffb8b8;
+  }
+  .vc-bar-track {
+    width: 100%;
+    height: 7px;
+    background: #121420;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .vc-bar-fill {
+    height: 100%;
+    background: var(--info);
+    border-radius: 999px;
+  }
+  .vc-target-card.is-executed .vc-bar-fill {
+    background: var(--danger);
+  }
+  .vc-voters-label {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .vc-voter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .vc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: bold;
+    background: #232840;
+    border: 1px solid #3c4469;
+    color: var(--text);
+  }
+  .vc-chip.me {
+    background: #3a301a;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .vc-pair-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+  }
+  .vc-pair-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 4px;
+    border-bottom: 1px solid #262a42;
+    font-size: 14px;
+  }
+  .vc-pair-row:last-child { border-bottom: none; }
+  .vc-pair-arrow {
+    color: var(--muted);
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .vc-pair-target {
+    font-weight: bold;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: #232840;
+  }
+  .vc-pair-target.exec {
+    background: #5c1e26;
+    color: #ffb8b8;
+  }
+  .vc-footer {
+    position: sticky;
+    bottom: 0;
+    padding-top: 10px;
+    background: linear-gradient(180deg, rgba(15,16,24,0) 0%, rgba(15,16,24,0.96) 28%);
+    margin-top: auto;
+  }
+
   .vote-day-block {
     margin-bottom: 12px;
     padding-bottom: 10px;
     border-bottom: 1px solid #2a2f47;
   }
   .vote-day-block:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+  .vote-day-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
   .vote-row {
     display: flex;
     justify-content: space-between;
-    padding: 7px 6px;
+    padding: 6px 6px;
     border-bottom: 1px solid #23273d;
     font-size: 13px;
   }
@@ -406,6 +627,25 @@
     <button id="btn-reconnect" class="hidden" style="margin-top:4px;">🔄 ホストに再接続</button>
   </div>
 
+  <!-- 専用：投票結果確認画面（投票後に自動切替） -->
+  <div id="vote-confirm-screen" class="hidden">
+    <div class="vc-inner">
+      <div class="vc-header">
+        <h1 id="vc-title">🗳️ 投票結果の確認</h1>
+        <p>誰が誰に投票したかを確認してから元の画面へ戻ってください</p>
+      </div>
+      <div id="vc-outcome" class="vc-outcome"></div>
+      <div class="vc-tabs">
+        <button id="vc-tab-group" type="button" class="vc-tab active">📊 得票別（おすすめ）</button>
+        <button id="vc-tab-pairs" type="button" class="vc-tab">📋 投票者別（A ➡ B）</button>
+      </div>
+      <div id="vc-content"></div>
+      <div class="vc-footer">
+        <button id="btn-vc-confirm" type="button" class="btn-primary">✅ 確認して元の画面に戻る</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 仮役職選択モーダル -->
   <div id="memo-modal" class="modal-backdrop hidden">
     <div class="modal-sheet">
@@ -448,6 +688,7 @@ let roleVisible = false;
 let selectedTargetId = null;
 let lastState = null;
 
+// 推理メモ
 let memoGameId = sessionStorage.getItem('werewolf_memo_game_id') || '';
 let playerMemos = {};
 try {
@@ -455,12 +696,18 @@ try {
 } catch (e) { playerMemos = {}; }
 let editingMemoPlayerId = null;
 
+// 投票確認画面の状態管理
+let confirmedVoteDay = parseInt(sessionStorage.getItem('werewolf_confirmed_vote_day') || '0', 10) || 0;
+let activeVoteModalRecord = null; // 現在表示中の投票記録オブジェクト
+let vcTabMode = 'group'; // 'group' | 'pairs'
+
 if (myName) $('input-name').value = myName;
 
 function saveMemos() {
   try {
     sessionStorage.setItem('werewolf_memo_game_id', memoGameId || '');
     sessionStorage.setItem('werewolf_player_memos', JSON.stringify(playerMemos));
+    sessionStorage.setItem('werewolf_confirmed_vote_day', String(confirmedVoteDay));
   } catch (e) {}
 }
 
@@ -535,6 +782,134 @@ document.addEventListener('pointerdown', () => {
 requestWakeLock();
 
 // ============================================================
+// 投票結果確認画面（自動切替＆直感表示）
+// ============================================================
+function openVoteConfirmScreen(record) {
+  if (!record) return;
+  activeVoteModalRecord = record;
+  renderVoteConfirmScreen();
+  $('vote-confirm-screen').classList.remove('hidden');
+  $('vote-confirm-screen').scrollTop = 0;
+}
+
+function closeVoteConfirmScreen() {
+  if (activeVoteModalRecord && activeVoteModalRecord.day > confirmedVoteDay) {
+    confirmedVoteDay = activeVoteModalRecord.day;
+    saveMemos();
+  }
+  activeVoteModalRecord = null;
+  $('vote-confirm-screen').classList.add('hidden');
+}
+
+function renderVoteConfirmScreen() {
+  const vr = activeVoteModalRecord;
+  if (!vr) return;
+
+  $('vc-title').textContent = `🗳️ ${vr.day}日目 投票結果の確認`;
+
+  const outEl = $('vc-outcome');
+  if (vr.executedName) {
+    outEl.className = 'vc-outcome executed';
+    outEl.innerHTML = `
+      <div class="vc-outcome-label">⚖️ 村から追放された人物</div>
+      <div class="vc-outcome-name">${esc(vr.executedName)} さん</div>
+      ${vr.tieBreakNote ? `<div class="vc-outcome-note">※${esc(vr.tieBreakNote)}</div>` : ''}
+    `;
+  } else {
+    outEl.className = 'vc-outcome none';
+    outEl.innerHTML = `
+      <div class="vc-outcome-label">⚖️ 投票判定</div>
+      <div class="vc-outcome-name">今回は追放なし</div>
+      ${vr.tieBreakNote ? `<div class="vc-outcome-note">※${esc(vr.tieBreakNote)}</div>` : ''}
+    `;
+  }
+
+  $('vc-tab-group').classList.toggle('active', vcTabMode === 'group');
+  $('vc-tab-pairs').classList.toggle('active', vcTabMode === 'pairs');
+
+  const content = $('vc-content');
+  const pairs = Array.isArray(vr.pairs) ? vr.pairs : [];
+  const totalVotes = pairs.length;
+
+  if (vcTabMode === 'group') {
+    // 投票先ごとに投票者をグルーピング
+    const map = new Map();
+    for (const p of pairs) {
+      const key = p.targetId || p.targetName;
+      if (!map.has(key)) {
+        map.set(key, {
+          targetId: p.targetId,
+          targetName: p.targetName,
+          voters: [],
+        });
+      }
+      map.get(key).voters.push({ id: p.voterId, name: p.voterName });
+    }
+    const groups = Array.from(map.values()).sort((a, b) => {
+      if (b.voters.length !== a.voters.length) return b.voters.length - a.voters.length;
+      if (a.targetId === vr.executedId) return -1;
+      if (b.targetId === vr.executedId) return 1;
+      return 0;
+    });
+
+    if (!groups.length) {
+      content.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">有効な投票データがありません。</div>';
+      return;
+    }
+
+    content.innerHTML = `<div class="vc-group-list">${groups.map(g => {
+      const isExec = vr.executedId && g.targetId === vr.executedId;
+      const pct = totalVotes > 0 ? Math.round((g.voters.length / totalVotes) * 100) : 0;
+      const chips = g.voters.map(v => {
+        const isMe = v.id === myPlayerId;
+        return `<span class="vc-chip${isMe ? ' me' : ''}">${esc(v.name)}${isMe ? ' (自分)' : ''}</span>`;
+      }).join('');
+      return `
+        <div class="vc-target-card${isExec ? ' is-executed' : ''}">
+          <div class="vc-target-top">
+            <div class="vc-target-name">
+              <span>${esc(g.targetName)}</span>
+              ${isExec ? '<span class="vc-exec-badge">追放</span>' : ''}
+            </div>
+            <span class="vc-count-pill">${g.voters.length}票</span>
+          </div>
+          <div class="vc-bar-track"><div class="vc-bar-fill" style="width:${pct}%;"></div></div>
+          <div class="vc-voters-label">▼ この人に投票した人</div>
+          <div class="vc-voter-chips">${chips}</div>
+        </div>
+      `;
+    }).join('')}</div>`;
+  } else {
+    // 投票者別（A ➡ B）
+    content.innerHTML = `
+      <div class="vc-pair-card">
+        ${pairs.map(p => {
+          const isMe = p.voterId === myPlayerId;
+          const isExec = vr.executedId && p.targetId === vr.executedId;
+          return `
+            <div class="vc-pair-row">
+              <span style="${isMe ? 'color:var(--accent); font-weight:bold;' : ''}">${esc(p.voterName)}${isMe ? ' (自分)' : ''}</span>
+              <span class="vc-pair-arrow">投票 ➡</span>
+              <span class="vc-pair-target${isExec ? ' exec' : ''}">${esc(p.targetName)}${isExec ? '（追放）' : ''}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+}
+
+$('vc-tab-group').addEventListener('click', () => {
+  vcTabMode = 'group';
+  renderVoteConfirmScreen();
+});
+$('vc-tab-pairs').addEventListener('click', () => {
+  vcTabMode = 'pairs';
+  renderVoteConfirmScreen();
+});
+$('btn-vc-confirm').addEventListener('click', closeVoteConfirmScreen);
+
+// ============================================================
 // PeerJS 接続管理
 // ============================================================
 function setStatus(text, cls) {
@@ -607,8 +982,16 @@ function onHostMessage(msg) {
     if (msg.gameId && msg.gameId !== memoGameId) {
       memoGameId = msg.gameId;
       playerMemos = {};
+      confirmedVoteDay = 0;
+      activeVoteModalRecord = null;
+      $('vote-confirm-screen').classList.add('hidden');
       saveMemos();
     }
+    if (msg.phase === 'LOBBY') {
+      activeVoteModalRecord = null;
+      $('vote-confirm-screen').classList.add('hidden');
+    }
+
     const prevPhase = lastState?.phase;
     const prevNightAction = lastState?.nightPrompt?.action;
     if (prevPhase !== msg.phase || prevNightAction !== msg.nightPrompt?.action) {
@@ -616,6 +999,19 @@ function onHostMessage(msg) {
     }
     lastState = msg;
     renderState(msg);
+
+    // 夜フェーズで自分の行動ターンが来たら確認画面を自動で閉じて操作可能にする
+    const hasActiveNightTurn = msg.phase === 'NIGHT' && msg.nightPrompt && msg.nightPrompt.action !== 'done';
+    if (hasActiveNightTurn) {
+      if (activeVoteModalRecord) closeVoteConfirmScreen();
+      return;
+    }
+
+    // 新しい投票結果が確定したら、未確認なら自動で投票結果確認画面へ切替
+    const latestVote = Array.isArray(msg.voteHistory) && msg.voteHistory.length > 0 ? msg.voteHistory[0] : null;
+    if (latestVote && latestVote.day > confirmedVoteDay && !activeVoteModalRecord) {
+      openVoteConfirmScreen(latestVote);
+    }
   }
 }
 
@@ -828,7 +1224,7 @@ function renderState(st) {
     }
   } else if (st.phase === 'VOTE_RESULT') {
     titleEl.textContent = `⚖️ ${st.day}日目・投票結果`;
-    bodyEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">下の投票結果を確認してください。まもなく夜フェーズに移行します。</p>';
+    bodyEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">投票結果を確認しました。まもなく夜フェーズに移行します。</p>';
   } else if (st.phase === 'NIGHT') {
     titleEl.textContent = `🌙 ${st.day}日目・夜フェーズ`;
     const np = st.nightPrompt;
@@ -881,21 +1277,36 @@ function renderState(st) {
   // 3. 推理メモ（仮説タイル）
   renderMemoGrid(st);
 
-  // 4. 投票結果の履歴（全日程）
+  // 4. 投票結果の履歴（各日から確認画面をいつでも再表示可能）
   const vrCard = $('vote-reveal-card');
+  const vrBody = $('vote-reveal-body');
   const hist = Array.isArray(st.voteHistory) ? st.voteHistory : [];
   if (hist.length > 0) {
     vrCard.classList.remove('hidden');
-    $('vote-reveal-body').innerHTML = hist.map(vr => `
-      <div class="vote-day-block">
-        <div style="font-size:13px; color:var(--accent); font-weight:bold; margin-bottom:6px;">
-          ${vr.day}日目：${vr.executedName ? `${esc(vr.executedName)} さんが追放` : '追放なし'}${vr.tieBreakNote ? `（${esc(vr.tieBreakNote)}）` : ''}
-        </div>
-        ${vr.pairs.map(p =>
-          `<div class="vote-row"><span>${esc(p.voterName)}</span><span>➡ <strong>${esc(p.targetName)}</strong></span></div>`
-        ).join('')}
-      </div>
-    `).join('');
+    vrBody.innerHTML = '';
+    for (const vr of hist) {
+      const block = document.createElement('div');
+      block.className = 'vote-day-block';
+
+      const head = document.createElement('div');
+      head.className = 'vote-day-head';
+      head.innerHTML = `<span style="font-size:13px; color:var(--accent); font-weight:bold;">${vr.day}日目：${vr.executedName ? `${esc(vr.executedName)} 追放` : '追放なし'}</span>`;
+
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'btn-xs';
+      openBtn.textContent = '🔍 大きく見る';
+      openBtn.addEventListener('click', () => openVoteConfirmScreen(vr));
+      head.appendChild(openBtn);
+      block.appendChild(head);
+
+      const rows = document.createElement('div');
+      rows.innerHTML = vr.pairs.map(p =>
+        `<div class="vote-row"><span>${esc(p.voterName)}</span><span>➡ <strong>${esc(p.targetName)}</strong></span></div>`
+      ).join('');
+      block.appendChild(rows);
+      vrBody.appendChild(block);
+    }
   } else {
     vrCard.classList.add('hidden');
   }
