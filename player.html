@@ -135,7 +135,7 @@
     font-size: 13px;
     color: #ffb8b8;
   }
-  .seer-hist {
+  .ability-hist {
     margin-top: 10px;
     padding: 8px 10px;
     background: #1a243d;
@@ -143,6 +143,10 @@
     border-radius: 8px;
     font-size: 12px;
     text-align: left;
+  }
+  .ability-hist.medium {
+    background: #162b33;
+    border-color: #3b8da3;
   }
 
   .target-grid {
@@ -223,6 +227,8 @@
   .memo-tile.g-suspect .memo-badge { background: #544318; color: #ffe399; }
   .memo-tile.g-seer { border-color: #8f6ef5; background: #211a36; }
   .memo-tile.g-seer .memo-badge { background: #3b2a69; color: #dac9ff; }
+  .memo-tile.g-medium { border-color: #46c2d6; background: #152a30; }
+  .memo-tile.g-medium .memo-badge { background: #1e4d59; color: #b5f2fc; }
   .memo-tile.g-knight { border-color: #5aa3f0; background: #182336; }
   .memo-tile.g-knight .memo-badge { background: #223e66; color: #b5daff; }
   .memo-tile.g-villager,
@@ -230,7 +236,7 @@
   .memo-tile.g-villager .memo-badge,
   .memo-tile.g-white .memo-badge { background: #1f4f35; color: #a9f5c8; }
 
-  /* 仮説選択モーダル（ボトムシート風） */
+  /* 仮説選択モーダル */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -266,7 +272,7 @@
     gap: 8px;
   }
   .guess-btn {
-    padding: 11px 8px;
+    padding: 10px 8px;
     font-size: 13px;
     background: #242940;
     border: 1.5px solid var(--border);
@@ -313,12 +319,14 @@
     padding: 16px;
     border-radius: 12px;
     text-align: center;
-    font-size: 18px;
+    font-size: 17px;
     font-weight: bold;
     margin-bottom: 12px;
+    line-height: 1.5;
   }
   .result-wolf { background: #4f1820; border: 2px solid var(--danger); color: #ffb4b4; }
   .result-human { background: #193b2a; border: 2px solid var(--ok); color: #b5ffd8; }
+  .result-neutral { background: #1f2438; border: 2px solid #5a6694; color: #dce2f8; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -358,7 +366,8 @@
           <div id="r-team" class="role-team"></div>
           <div id="r-desc" class="role-desc"></div>
           <div id="r-wolves" class="wolf-allies hidden"></div>
-          <div id="r-seer-hist" class="seer-hist hidden"></div>
+          <div id="r-seer-hist" class="ability-hist hidden"></div>
+          <div id="r-medium-hist" class="ability-hist medium hidden"></div>
           <div style="font-size:11px; color:var(--muted); margin-top:10px;">（タップで隠す）</div>
         </div>
       </div>
@@ -372,7 +381,7 @@
       <div id="action-body"></div>
     </div>
 
-    <!-- 3. 推理メモ（仮説タイル：役職と投票履歴の間に配置） -->
+    <!-- 3. 推理メモ（仮説タイル） -->
     <div id="memo-card" class="card hidden">
       <h2>
         <span>📝 推理メモ（タップで仮役職を選択）</span>
@@ -405,7 +414,7 @@
         <button id="btn-memo-close" type="button" class="btn-xs">閉じる</button>
       </div>
       <div id="memo-guess-grid" class="guess-grid"></div>
-      <input id="memo-note-input" type="text" maxlength="40" placeholder="一言メモ（例：1日目占いCO、発言が怪しい）" style="margin-bottom:0; font-size:14px; padding:10px;">
+      <input id="memo-note-input" type="text" maxlength="40" placeholder="一言メモ（例：1日目霊媒CO、発言が怪しい）" style="margin-bottom:0; font-size:14px; padding:10px;">
       <button id="btn-memo-save-note" type="button" class="btn-primary" style="padding:10px; font-size:14px;">メモを保存して閉じる</button>
     </div>
   </div>
@@ -423,6 +432,7 @@ const GUESS_OPTIONS = [
   { id: 'villager', label: '🧑 市民' },
   { id: 'werewolf', label: '🐺 人狼' },
   { id: 'seer',     label: '🔮 占い師' },
+  { id: 'medium',   label: '👻 霊媒師' },
   { id: 'knight',   label: '🛡️ 騎士' },
   { id: 'madman',   label: '🃏 狂人' },
   { id: 'white',    label: '⚪ 白確・味方' },
@@ -438,9 +448,8 @@ let roleVisible = false;
 let selectedTargetId = null;
 let lastState = null;
 
-// 推理メモ（自分のスマホのみ保存）
 let memoGameId = sessionStorage.getItem('werewolf_memo_game_id') || '';
-let playerMemos = {}; // { [playerId]: { guess: string, note: string } }
+let playerMemos = {};
 try {
   playerMemos = JSON.parse(sessionStorage.getItem('werewolf_player_memos') || '{}') || {};
 } catch (e) { playerMemos = {}; }
@@ -495,9 +504,7 @@ async function requestWakeLock() {
       wakeLock = null;
       updateWakeLockUI();
     });
-  } catch (e) {
-    // ユーザー操作前などで失敗した場合は次回タップで再取得
-  }
+  } catch (e) {}
   updateWakeLockUI();
 }
 
@@ -515,7 +522,6 @@ $('btn-wakelock').addEventListener('click', () => {
   else releaseWakeLock();
 });
 
-// 画面復帰時および任意のユーザー操作時に自動で常時点灯を維持
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && wantWakeLock) {
     requestWakeLock();
@@ -598,7 +604,6 @@ function onHostMessage(msg) {
     return;
   }
   if (msg.type === 'state') {
-    // 新しいゲームが始まったら前回の推理メモを自動リセット（同一ゲーム内の再接続では保持）
     if (msg.gameId && msg.gameId !== memoGameId) {
       memoGameId = msg.gameId;
       playerMemos = {};
@@ -781,6 +786,15 @@ function renderState(st) {
       $('r-seer-hist').classList.add('hidden');
     }
 
+    if (me.role === 'medium' && me.mediumHistory && me.mediumHistory.length > 0) {
+      $('r-medium-hist').classList.remove('hidden');
+      $('r-medium-hist').innerHTML = '<strong>👻 霊媒履歴（昼の追放者）</strong><br>' + me.mediumHistory.map(h =>
+        `${h.day}日目追放：${esc(h.targetName)} → ${h.isWolf ? '<span style="color:#ff8a8a;">人狼だった</span>' : '<span style="color:#88f0b4;">人狼ではなかった</span>'}`
+      ).join('<br>');
+    } else {
+      $('r-medium-hist').classList.add('hidden');
+    }
+
     $('btn-confirm-role').classList.toggle('hidden', !(st.phase === 'ROLE_CHECK' && !me.roleConfirmed));
   }
 
@@ -831,6 +845,15 @@ function renderState(st) {
       `;
       $('btn-divine-ok').addEventListener('click', () => {
         sendMsg({ type: 'night_action', action: 'divine_confirm' });
+      });
+    } else if (np.action === 'medium_result') {
+      const boxCls = !np.hasTarget ? 'result-neutral' : (np.isWolf ? 'result-wolf' : 'result-human');
+      bodyEl.innerHTML = `
+        <div class="result-big ${boxCls}">${esc(np.resultText)}</div>
+        <button id="btn-medium-ok" class="btn-primary">確認しました（目を閉じる）</button>
+      `;
+      $('btn-medium-ok').addEventListener('click', () => {
+        sendMsg({ type: 'night_action', action: 'medium_confirm' });
       });
     } else {
       const note = document.createElement('p');

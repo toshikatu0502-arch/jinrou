@@ -521,7 +521,7 @@
           </select>
         </div>
         <div class="field">
-          <label for="tts-style">演技指示プロンプト</label>
+          <label for="tts-style">演技指示プロンプト（systemInstruction）</label>
           <textarea id="tts-style">低く重厚な男性ナレーターとして、威厳と不気味な緊張感を込め、落ち着いたテンポで日本語のセリフを読み上げてください。</textarea>
         </div>
         <label class="check-row">
@@ -536,7 +536,7 @@
           <button id="btn-test-voice" class="btn-primary btn-sm">🎙️ 音声テスト</button>
           <button id="btn-clear-tts-cache" class="btn-sm">キャッシュ消去</button>
         </div>
-        <div id="tts-cache-info" style="font-size:11px; color:var(--muted); margin-top:6px;">定型音声キャッシュ: 0件</div>
+        <div id="tts-cache-info" style="font-size:11px; color:var(--muted); margin-top:6px;">音声キャッシュ保存数: 0件</div>
       </div>
     </div>
 
@@ -546,6 +546,7 @@
       <div class="role-grid" style="margin-bottom:10px;">
         <span>🐺 人狼</span><input id="cfg-werewolf" type="number" min="1" value="1">
         <span>🔮 占い師</span><input id="cfg-seer" type="number" min="0" value="1">
+        <span>👻 霊媒師</span><input id="cfg-medium" type="number" min="0" value="0">
         <span>🛡️ 騎士（狩人）</span><input id="cfg-knight" type="number" min="0" value="1">
         <span>🃏 狂人</span><input id="cfg-madman" type="number" min="0" value="0">
         <span>🧑 市民（自動計算）</span><input id="cfg-villager" type="number" value="0" readonly style="opacity:0.75;">
@@ -573,8 +574,9 @@ const ROLES = {
   villager: { id: 'villager', name: '市民', team: 'villagers', icon: '🧑', desc: '特別な能力はありません。議論と投票で人狼を見つけ出してください。' },
   werewolf: { id: 'werewolf', name: '人狼', team: 'werewolves', icon: '🐺', desc: '毎晩、仲間の人狼と協力して村人を1人襲撃します。昼は市民になりすましてください。' },
   seer:     { id: 'seer',     name: '占い師', team: 'villagers', icon: '🔮', desc: '毎晩1人を選び、その人が「人狼」か「人狼ではない」かを知ることができます。' },
+  medium:   { id: 'medium',   name: '霊媒師', team: 'villagers', icon: '👻', desc: 'その日の昼の投票で追放された人物が「人狼」だったか「人狼ではなかった」かを夜に知ることができます。' },
   knight:   { id: 'knight',   name: '騎士', team: 'villagers', icon: '🛡️', desc: '毎晩1人を指定して、人狼の襲撃から守ることができます（自分は守れません）。' },
-  madman:   { id: 'madman',   name: '狂人', team: 'werewolves', icon: '🃏', desc: '人狼陣営の人間です。人狼が誰かは分かりませんが、人狼の勝利を目指して議論をかく乱します。占い結果は「人狼ではない」になります。' },
+  madman:   { id: 'madman',   name: '狂人', team: 'werewolves', icon: '🃏', desc: '人狼陣営の人間です。人狼が誰かは分かりませんが、人狼の勝利を目指して議論をかく乱します。占い・霊媒結果は「人狼ではない」になります。' },
 };
 
 const COM_NAMES = [
@@ -589,12 +591,21 @@ const G = {
   gameId: null,
   phase: 'LOBBY',
   day: 0,
-  players: [],
-  roleConfig: { werewolf: 1, seer: 1, knight: 1, madman: 0 },
+  players: [], // { id, name, conn, connected, isCom, role, alive, roleConfirmed, seerHistory, mediumHistory, lastGuardedId }
+  roleConfig: { werewolf: 1, seer: 1, medium: 0, knight: 1, madman: 0 },
   votes: {},
   voteHistory: [],
+  lastExecutedToday: null, // { day, id, name, isWolf } | null
   nightStep: null,
-  nightActions: { attackTargetId: null, attackBy: null, seerTargetId: null, seerDone: false, guardTargetId: null },
+  nightActions: {
+    attackTargetId: null,
+    attackBy: null,
+    seerTargetId: null,
+    seerDone: false,
+    mediumRecorded: false,
+    mediumConfirmedIds: [],
+    guardTargetId: null,
+  },
   winner: null,
   narration: '',
   reason: '',
@@ -615,10 +626,41 @@ const G = {
 };
 
 // ============================================================
-// DOM参照・設定復元
+// DOM参照・設定復元・タイムアウト付きfetch
 // ============================================================
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
+  const controller = new AbortController();
+  const extSignal = options.signal;
+  let timedOut = false;
+
+  const onExtAbort = () => controller.abort();
+  if (extSignal) {
+    if (extSignal.aborted) controller.abort();
+    else extSignal.addEventListener('abort', onExtAbort, { once: true });
+  }
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (err) {
+    if (timedOut) {
+      const e = new Error(`通信がタイムアウトしました (${Math.round(timeoutMs / 1000)}秒)`);
+      e.status = 408;
+      throw e;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    if (extSignal) extSignal.removeEventListener('abort', onExtAbort);
+  }
+}
 
 const savedKey = sessionStorage.getItem('werewolf_gemini_api_key');
 if (savedKey) $('api-key').value = savedKey;
@@ -647,7 +689,6 @@ $('voice-rate').addEventListener('input', () => {
   $('voice-rate-val').textContent = Number($('voice-rate').value).toFixed(2);
 });
 
-// 利用可能なGeminiモデル一覧を取得（テキスト用＆TTS用の両方を更新）
 $('btn-fetch-models').addEventListener('click', async () => {
   const apiKey = $('api-key').value.trim();
   const msgEl = $('model-fetch-msg');
@@ -659,7 +700,7 @@ $('btn-fetch-models').addEventListener('click', async () => {
   msgEl.style.color = 'var(--info)';
   msgEl.textContent = 'モデル一覧を取得中...';
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+    const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, {}, 12000);
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
 
@@ -728,7 +769,7 @@ function addChatMessage(speakerName, text) {
 // ============================================================
 // 音声キャッシュ（メモリ + IndexedDB永続化）
 // ============================================================
-const ttsMemCache = new Map(); // key -> ArrayBuffer (WAV等)
+const ttsMemCache = new Map();
 const TTS_DB_NAME = 'werewolf_tts_cache_db';
 const TTS_STORE_NAME = 'audio_clips';
 let ttsDbPromise = null;
@@ -845,7 +886,7 @@ let currentFallbackAudio = null;
 let currentTtsAbort = null;
 let currentSpeechResolver = null;
 let speechSeq = 0;
-let ttsCooldownUntil = 0; // 429発生時の一時クールダウン
+let ttsCooldownUntil = 0;
 
 function ensureAudioContext() {
   if (!audioCtx) {
@@ -858,7 +899,6 @@ function ensureAudioContext() {
   return audioCtx;
 }
 
-// 館風の落ち着いたショートリバーブ用インパルス応答を生成
 function getReverbImpulse(ctx) {
   if (reverbImpulse && reverbImpulse.sampleRate === ctx.sampleRate) return reverbImpulse;
   const duration = 0.75;
@@ -883,7 +923,6 @@ function base64ToUint8Array(b64) {
   return bytes;
 }
 
-// 生PCM(16-bit LE Mono)にWAVヘッダーを付与して汎用WAV ArrayBuffer化
 function pcm16ToWavBuffer(pcmBytes, sampleRate = 24000, numChannels = 1) {
   const dataSize = pcmBytes.byteLength;
   const buf = new ArrayBuffer(44 + dataSize);
@@ -895,13 +934,13 @@ function pcm16ToWavBuffer(pcmBytes, sampleRate = 24000, numChannels = 1) {
   view.setUint32(4, 36 + dataSize, true);
   writeStr(8, 'WAVE');
   writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true); // PCM chunk size
-  view.setUint16(20, 1, true);  // AudioFormat = PCM
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
   view.setUint16(22, numChannels, true);
   view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * numChannels * 2, true); // ByteRate
-  view.setUint16(32, numChannels * 2, true); // BlockAlign
-  view.setUint16(34, 16, true); // BitsPerSample
+  view.setUint32(28, sampleRate * numChannels * 2, true);
+  view.setUint16(32, numChannels * 2, true);
+  view.setUint16(34, 16, true);
   writeStr(36, 'data');
   view.setUint32(40, dataSize, true);
   new Uint8Array(buf, 44).set(pcmBytes);
@@ -963,7 +1002,6 @@ function speakWithBrowser(text, seq, reasonLabel = 'ブラウザ音声') {
       const v = getMaleFallbackVoice();
       if (v) uttr.voice = v;
       uttr.rate = Number($('voice-rate').value) || 0.95;
-      // ブラウザ標準音声でも少しでも重厚になるよう低めピッチに設定
       uttr.pitch = 0.78;
       uttr.onstart = () => {
         if (seq === speechSeq) $('speaking-indicator').textContent = `🔊 ${reasonLabel}で読み上げ中...`;
@@ -988,17 +1026,12 @@ async function fetchGeminiTtsAudioBuffer(text, signal) {
   }
   const ttsModel = ($('tts-model-input').value.trim() || 'gemini-3.8-flash-tts').replace(/^models\//, '');
   const voiceName = $('tts-voice').value || 'Charon';
-  const stylePrompt = $('tts-style').value.trim() || '低く重厚な男性ナレーターとして、落ち着いたテンポで日本語のセリフを読み上げてください。';
-
+  const stylePrompt = $('tts-style').value.trim();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ttsModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const promptText = `${stylePrompt}\n\n以下のセリフだけをそのまま読み上げてください：\n${text}`;
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    signal,
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: promptText }] }],
+  const requestTts = async (withSystemInstruction) => {
+    const body = {
+      contents: [{ role: 'user', parts: [{ text }] }],
       generationConfig: {
         responseModalities: ['AUDIO'],
         speechConfig: {
@@ -1007,10 +1040,25 @@ async function fetchGeminiTtsAudioBuffer(text, signal) {
           },
         },
       },
-    }),
-  });
+    };
+    if (withSystemInstruction && stylePrompt) {
+      body.systemInstruction = { parts: [{ text: stylePrompt }] };
+    }
+    const res = await fetchWithTimeout(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal,
+      body: JSON.stringify(body),
+    }, 15000);
+    const data = await res.json().catch(() => ({}));
+    return { res, data };
+  };
 
-  const data = await res.json().catch(() => ({}));
+  let { res, data } = await requestTts(true);
+  if (!res.ok && res.status === 400 && stylePrompt) {
+    ({ res, data } = await requestTts(false));
+  }
+
   if (!res.ok) {
     const err = new Error(data?.error?.message || `HTTP ${res.status}`);
     err.status = res.status;
@@ -1042,7 +1090,6 @@ async function playAudioArrayBuffer(wavBuffer, seq, label) {
 
   if (ctx) {
     try {
-      // decodeAudioDataはバッファを消費するためsliceでコピーを渡す
       const decoded = await ctx.decodeAudioData(wavBuffer.slice(0));
       if (seq !== speechSeq) return;
 
@@ -1064,7 +1111,6 @@ async function playAudioArrayBuffer(wavBuffer, seq, label) {
         currentAudioSource = src;
 
         if (useFx) {
-          // 低音を少し持ち上げ、館風のうっすらとした残響をブレンド
           const lowShelf = ctx.createBiquadFilter();
           lowShelf.type = 'lowshelf';
           lowShelf.frequency.value = 180;
@@ -1096,11 +1142,10 @@ async function playAudioArrayBuffer(wavBuffer, seq, label) {
         setTimeout(finish, safetyMs);
       });
     } catch (e) {
-      // Web Audioデコード失敗時はHTMLAudioElementでフォールバック再生
+      // Web Audio失敗時はHTMLAudioElementへフォールバック
     }
   }
 
-  // HTMLAudioElement フォールバック
   if (seq !== speechSeq) return;
   return new Promise(resolve => {
     let done = false;
@@ -1123,6 +1168,7 @@ async function playAudioArrayBuffer(wavBuffer, seq, label) {
     $('speaking-indicator').textContent = `🎙️ ${label}`;
     audio.onended = finish;
     audio.onerror = finish;
+    setTimeout(finish, 30000);
     audio.play().catch(finish);
   });
 }
@@ -1136,7 +1182,6 @@ async function speak(text) {
   const mode = $('tts-mode').value;
   const apiKey = $('api-key').value.trim();
 
-  // ブラウザ音声のみモード、またはAPIキー未入力時は標準音声へ
   if (mode !== 'gemini' || !apiKey) {
     return speakWithBrowser(text, seq, 'ブラウザ標準音声');
   }
@@ -1144,23 +1189,20 @@ async function speak(text) {
   const ttsModel = ($('tts-model-input').value.trim() || 'gemini-3.8-flash-tts').replace(/^models\//, '');
   const voiceName = $('tts-voice').value || 'Charon';
   const stylePrompt = $('tts-style').value.trim();
-  const cacheKey = `${ttsModel}|${voiceName}|${stylePrompt}|${text}`;
+  const cacheKey = `v2|${ttsModel}|${voiceName}|${stylePrompt}|${text}`;
 
-  // 1. キャッシュ確認（429クールダウン中でもキャッシュ済み定型文ならGemini音声で即再生）
   const cached = await ttsCacheGet(cacheKey);
   if (seq !== speechSeq) return;
   if (cached) {
     return playAudioArrayBuffer(cached, seq, `Gemini TTS (${voiceName} / キャッシュ再生)`);
   }
 
-  // 2. 429クールダウン中なら即座に標準音声でフォールバック
   const now = Date.now();
   if (now < ttsCooldownUntil) {
     const remain = Math.ceil((ttsCooldownUntil - now) / 1000);
     return speakWithBrowser(text, seq, `標準音声フォールバック(上限待機 ${remain}秒)`);
   }
 
-  // 3. Gemini TTS で新規生成
   const ac = new AbortController();
   currentTtsAbort = ac;
   $('speaking-indicator').textContent = '⏳ Gemini音声を生成中...';
@@ -1196,9 +1238,9 @@ function setNarration(text, reason = '', shouldSpeak = true) {
 }
 
 // ============================================================
-// Gemini API 通信（構造化JSON判定・思考）
+// Gemini API 通信（構造化JSON判定・思考・タイムアウト付き）
 // ============================================================
-async function callGeminiJSON(systemPrompt, userPayload, temperature = 0.4) {
+async function callGeminiJSON(systemPrompt, userPayload, temperature = 0.4, timeoutMs = 20000) {
   const apiKey = $('api-key').value.trim();
   if (!apiKey) {
     throw new Error('Gemini APIキーが入力されていません。右側の設定欄に入力してください。');
@@ -1210,7 +1252,7 @@ async function callGeminiJSON(systemPrompt, userPayload, temperature = 0.4) {
   $('ai-busy').classList.remove('hidden');
 
   try {
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -1221,7 +1263,7 @@ async function callGeminiJSON(systemPrompt, userPayload, temperature = 0.4) {
           responseMimeType: 'application/json',
         },
       }),
-    });
+    }, timeoutMs);
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -1260,15 +1302,45 @@ $('btn-ai-fallback').addEventListener('click', () => {
   }
 });
 
+// パッチ1：敬称揺れ（さん・くん等）を吸収するプレイヤー解決
 function resolvePlayer(idOrName) {
   if (!idOrName) return null;
-  return G.players.find(p => p.id === idOrName)
-      || G.players.find(p => p.name === idOrName)
+  const key = String(idOrName).trim();
+  const clean = key.replace(/(さん|くん|ちゃん|氏)$/u, '').trim();
+  return G.players.find(p => p.id === key)
+      || G.players.find(p => p.name === key || p.name === clean)
       || null;
 }
 
+// パッチ2：勝敗判定＆誤判定時ナレーションの自動補正
+function verifyWinCondition(result) {
+  const aliveWolves = G.players.filter(p => p.alive && p.role === 'werewolf').length;
+  const aliveHumans = G.players.filter(p => p.alive && p.role !== 'werewolf').length;
+  const wasOver = !!result.gameOver;
+
+  if (aliveWolves === 0) {
+    result.gameOver = true;
+    result.winner = 'villagers';
+    if (!wasOver) {
+      result.narration = (result.narration || '') + ' 全ての人狼が追放され、市民陣営の勝利となりました！';
+      result.reason = (result.reason ? result.reason + ' / ' : '') + '生存人狼0人のため市民勝利へ自動補正';
+    }
+  } else if (aliveWolves >= aliveHumans) {
+    result.gameOver = true;
+    result.winner = 'werewolves';
+    if (!wasOver) {
+      result.narration = (result.narration || '') + ' 村は人狼に支配されました。人狼陣営の勝利です！';
+      result.reason = (result.reason ? result.reason + ' / ' : '') + '人狼数が人間数以上になったため人狼勝利へ自動補正';
+    }
+  } else {
+    result.gameOver = false;
+    result.winner = null;
+  }
+  return result;
+}
+
 // ============================================================
-// COMプレイヤーの追加・削除・思考（カンニング防止）
+// COMプレイヤーの追加・削除・思考（カンニング防止＆確実完了設計）
 // ============================================================
 function addComPlayer() {
   if (G.phase !== 'LOBBY') return;
@@ -1288,6 +1360,7 @@ function addComPlayer() {
     alive: true,
     roleConfirmed: true,
     seerHistory: [],
+    mediumHistory: [],
     lastGuardedId: null,
   };
   G.players.push(com);
@@ -1322,6 +1395,12 @@ function buildComPrivateKnowledge(p) {
       `${h.day}日目夜に「${h.targetName}」→${h.isWolf ? '人狼' : '人狼ではない'}`
     ).join(' / ');
   }
+  if (p.role === 'medium') {
+    if (!p.mediumHistory.length) return 'あなたは霊媒師です。まだ霊媒結果はありません。';
+    return 'あなたは霊媒師です。これまでの霊媒結果（昼の追放者）：' + p.mediumHistory.map(h =>
+      `${h.day}日目追放「${h.targetName}」→${h.isWolf ? '人狼だった' : '人狼ではなかった'}`
+    ).join(' / ');
+  }
   if (p.role === 'knight') {
     const last = resolvePlayer(p.lastGuardedId);
     return last ? `あなたは騎士です。前回護衛した相手：${last.name}` : 'あなたは騎士です。';
@@ -1345,6 +1424,7 @@ async function runComDiscussion() {
 各COMプレイヤーは自分の役職と「privateKnowledge」だけを知っており、他のプレイヤーの役職は知りません。
 それぞれの役職らしく、日本語で自然な議論発言（1人あたり25〜60文字程度の短い1〜2文）を生成してください。
 - 占い師COMは、人狼を見つけていれば積極的にカミングアウトして伝えてよいです。
+- 霊媒師COMは、過去の追放者が人狼だったかどうかを適切なタイミングでカミングアウトして議論に活かしてよいです。
 - 人狼・狂人COMは、自分の正体を隠しつつ市民らしく振る舞うか、怪しい人を指摘したり偽の主張をしても構いません。
 - 必ずJSONのみを返してください。
 
@@ -1370,14 +1450,14 @@ async function runComDiscussion() {
   };
 
   try {
-    const res = await callGeminiJSON(systemPrompt, payload, 0.75);
+    const res = await callGeminiJSON(systemPrompt, payload, 0.75, 18000);
     const speeches = Array.isArray(res?.speeches) ? res.speeches : [];
     for (const s of speeches) {
       if (token !== G.phaseToken || G.phase !== 'DAY_DISCUSS') break;
       const speaker = aliveComs.find(p => p.id === s.playerId) || resolvePlayer(s.playerId);
       if (speaker && speaker.alive && s.text) {
         addChatMessage(speaker.name, String(s.text).trim());
-        await sleep(500, token);
+        await sleep(450, token);
       }
     }
   } catch (err) {
@@ -1422,7 +1502,7 @@ async function runComDayVotes(token) {
 
   let aiVotes = [];
   try {
-    const res = await callGeminiJSON(systemPrompt, payload, 0.5);
+    const res = await callGeminiJSON(systemPrompt, payload, 0.5, 15000);
     if (Array.isArray(res?.votes)) aiVotes = res.votes;
   } catch (err) {
     addLog(`⚠️ COM投票思考エラーのためランダム投票に切替: ${err.message}`);
@@ -1432,7 +1512,7 @@ async function runComDayVotes(token) {
     if (token !== G.phaseToken || G.phase !== 'DAY_VOTE') return;
     if (G.votes[com.id]) continue;
 
-    await sleep(650, token);
+    await sleep(600, token);
     if (token !== G.phaseToken || G.phase !== 'DAY_VOTE') return;
 
     const picked = aiVotes.find(v => v.voterId === com.id);
@@ -1456,25 +1536,20 @@ async function runComDayVotes(token) {
   }
 }
 
-async function runComNightAction(actor, actionType, token) {
-  if (token !== G.phaseToken || G.phase !== 'NIGHT') return;
-
+async function chooseComNightTarget(actor, actionType) {
   let candidates = [];
   if (actionType === 'attack') {
     candidates = G.players.filter(p => p.alive && p.role !== 'werewolf');
   } else {
     candidates = G.players.filter(p => p.alive && p.id !== actor.id);
   }
-  if (!candidates.length) {
-    forceNextNightStep();
-    return;
-  }
+  if (!candidates.length) return null;
 
   const actionDesc = actionType === 'attack'
-    ? '人狼として今夜襲撃して排除すべき最も脅威な人間（占い師らしき人や推理が鋭い人など）を1人選んでください。'
+    ? '人狼として今夜襲撃して排除すべき最も脅威な人間（占い師・霊媒師らしき人や推理が鋭い人など）を1人選んでください。'
     : actionType === 'divine'
     ? '占い師として今夜正体を確かめるべき相手を1人選んでください（まだ占っていない相手を優先）。'
-    : '騎士として今夜人狼の襲撃から守るべき重要な人物（占い師らしき人など）を1人選んでください。';
+    : '騎士として今夜人狼の襲撃から守るべき重要な人物（占い師や霊媒師らしき人など）を1人選んでください。';
 
   const systemPrompt = `あなたは人狼ゲームのCOMプレイヤー（${actor.name}）の思考エンジンです。
 ${actionDesc}
@@ -1491,33 +1566,17 @@ ${actionDesc}
     recentDiscussion: G.discussionLog.slice(-10),
   };
 
-  let target = null;
   try {
-    const res = await callGeminiJSON(systemPrompt, payload, 0.5);
+    const res = await callGeminiJSON(systemPrompt, payload, 0.5, 12000);
     const resolved = resolvePlayer(res?.targetId);
     if (resolved && candidates.some(c => c.id === resolved.id)) {
-      target = resolved;
+      return resolved;
     }
   } catch (err) {
     addLog(`⚠️ COM夜行動エラー（ランダム選択に切替）: ${err.message}`);
   }
 
-  if (!target) {
-    target = candidates[Math.floor(Math.random() * candidates.length)];
-  }
-
-  if (!(await sleep(1800, token))) return;
-  if (token !== G.phaseToken || G.phase !== 'NIGHT') return;
-
-  if (actionType === 'attack') {
-    handleNightAction(actor, { action: 'attack', targetId: target.id });
-  } else if (actionType === 'divine') {
-    handleNightAction(actor, { action: 'divine', targetId: target.id });
-    if (!(await sleep(1200, token))) return;
-    handleNightAction(actor, { action: 'divine_confirm' });
-  } else if (actionType === 'guard') {
-    handleNightAction(actor, { action: 'guard', targetId: target.id });
-  }
+  return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
 // ============================================================
@@ -1526,12 +1585,13 @@ ${actionDesc}
 function updateRoleConfigUI() {
   const w = Math.max(1, parseInt($('cfg-werewolf').value, 10) || 1);
   const s = Math.max(0, parseInt($('cfg-seer').value, 10) || 0);
+  const med = Math.max(0, parseInt($('cfg-medium').value, 10) || 0);
   const k = Math.max(0, parseInt($('cfg-knight').value, 10) || 0);
   const m = Math.max(0, parseInt($('cfg-madman').value, 10) || 0);
-  G.roleConfig = { werewolf: w, seer: s, knight: k, madman: m };
+  G.roleConfig = { werewolf: w, seer: s, medium: med, knight: k, madman: m };
 
   const total = G.players.length;
-  const special = w + s + k + m;
+  const special = w + s + med + k + m;
   const villager = total - special;
   $('cfg-villager').value = Math.max(0, villager);
 
@@ -1551,7 +1611,7 @@ function updateRoleConfigUI() {
   $('btn-del-com').disabled = G.phase !== 'LOBBY' || !G.players.some(p => p.isCom);
 }
 
-['cfg-werewolf', 'cfg-seer', 'cfg-knight', 'cfg-madman'].forEach(id => {
+['cfg-werewolf', 'cfg-seer', 'cfg-medium', 'cfg-knight', 'cfg-madman'].forEach(id => {
   $(id).addEventListener('input', updateRoleConfigUI);
 });
 
@@ -1681,6 +1741,7 @@ function handlePlayerMessage(conn, msg) {
       alive: true,
       roleConfirmed: false,
       seerHistory: [],
+      mediumHistory: [],
       lastGuardedId: null,
     };
     G.players.push(player);
@@ -1774,6 +1835,25 @@ function broadcastState() {
             isWolf: last ? last.isWolf : false,
           };
         }
+      } else if (G.nightStep === 'MEDIUM' && p.role === 'medium') {
+        if (!G.nightActions.mediumConfirmedIds.includes(p.id)) {
+          const ex = G.lastExecutedToday;
+          nightPrompt = {
+            action: 'medium_result',
+            title: '👻 霊媒の結果',
+            hasTarget: !!ex,
+            resultText: ex
+              ? `昼に追放された「${ex.name}」は ${ex.isWolf ? '【人狼】でした！' : '【人狼ではありませんでした】'}`
+              : '本日の昼は誰も追放されませんでした。',
+            isWolf: ex ? ex.isWolf : false,
+          };
+        } else {
+          nightPrompt = {
+            action: 'done',
+            title: '👻 霊媒結果を確認しました',
+            note: '目を閉じてお待ちください。',
+          };
+        }
       } else if (G.nightStep === 'KNIGHT' && p.role === 'knight') {
         if (!G.nightActions.guardTargetId) {
           nightPrompt = {
@@ -1801,6 +1881,7 @@ function broadcastState() {
         roleConfirmed: p.roleConfirmed,
         fellowWolves,
         seerHistory: p.seerHistory,
+        mediumHistory: p.mediumHistory,
         myVote: G.votes[p.id] || null,
       },
       players: allPublic,
@@ -1902,6 +1983,7 @@ function startGame() {
   const deck = [];
   for (let i = 0; i < G.roleConfig.werewolf; i++) deck.push('werewolf');
   for (let i = 0; i < G.roleConfig.seer; i++) deck.push('seer');
+  for (let i = 0; i < G.roleConfig.medium; i++) deck.push('medium');
   for (let i = 0; i < G.roleConfig.knight; i++) deck.push('knight');
   for (let i = 0; i < G.roleConfig.madman; i++) deck.push('madman');
   while (deck.length < G.players.length) deck.push('villager');
@@ -1912,6 +1994,7 @@ function startGame() {
     p.alive = true;
     p.roleConfirmed = !!p.isCom;
     p.seerHistory = [];
+    p.mediumHistory = [];
     p.lastGuardedId = null;
   });
 
@@ -1919,6 +2002,7 @@ function startGame() {
   G.phase = 'ROLE_CHECK';
   G.votes = {};
   G.voteHistory = [];
+  G.lastExecutedToday = null;
   G.winner = null;
   G.history = [];
   G.discussionLog = [];
@@ -1941,6 +2025,7 @@ function startDayDiscuss(customNarration = null) {
   clearTimers();
   G.phase = 'DAY_DISCUSS';
   G.votes = {};
+  G.lastExecutedToday = null;
   $('night-monitor').classList.add('hidden');
 
   const mins = Math.max(1, parseInt($('cfg-discuss-min').value, 10) || 3);
@@ -2005,9 +2090,9 @@ async function runDayVoteJudgement() {
 2. 最多得票者が複数いる（同票）場合、あなた（AIホスト）が状況や公平性を踏まえて「同票者の中から1名を選出して追放する」か「今回は誰も追放しない（executedPlayerId: null）」かを裁定してください。理由を tieBreakNote と narration に含めてください。
 3. 追放結果を反映した後の生存者で勝敗判定を行います：
    - 生存している「人狼(werewolf)」が 0人 になった → 市民陣営の勝利 (gameOver: true, winner: "villagers")
-   - 生存している「人狼(werewolf)」の数 >= 生存している「人間側(villager, seer, knight, madman の合計)」の数 → 人狼陣営の勝利 (gameOver: true, winner: "werewolves")
+   - 生存している「人狼(werewolf)」の数 >= 生存している「人間側(villager, seer, medium, knight, madman の合計)」の数 → 人狼陣営の勝利 (gameOver: true, winner: "werewolves")
    - それ以外 → ゲーム続行 (gameOver: false, winner: null)
-   ※重要：狂人(madman)は勝敗人数カウントでは人間側に含めます。
+   ※重要：狂人(madman)および霊媒師(medium)は勝敗人数カウントでは人間側に含めます。
 4. narrationは、音声読み上げ用として日本語で簡潔かつ臨場感のある進行文（70〜140文字程度）にしてください。秘密情報（まだ公開されていない役職名など）はゲーム続行中には絶対に漏らさないでください。
 
 【出力JSONスキーマ】
@@ -2038,7 +2123,17 @@ async function runDayVoteJudgement() {
     const executed = resolvePlayer(result.executedPlayerId);
     if (executed && executed.alive) {
       executed.alive = false;
+      G.lastExecutedToday = {
+        day: G.day,
+        id: executed.id,
+        name: executed.name,
+        isWolf: executed.role === 'werewolf',
+      };
+    } else {
+      G.lastExecutedToday = null;
     }
+
+    verifyWinCondition(result);
 
     const revealObj = {
       day: G.day,
@@ -2089,7 +2184,7 @@ async function runDayVoteJudgement() {
   };
 
   try {
-    const result = await callGeminiJSON(systemPrompt, payload);
+    const result = await callGeminiJSON(systemPrompt, payload, 0.4, 20000);
     await applyResult(result);
   } catch (err) {
     G.judging = false;
@@ -2113,7 +2208,7 @@ function startAutoNightCountdown(sec) {
 }
 
 // ============================================================
-// 夜フェーズ（定型文は自動キャッシュでAPI消費ゼロ）
+// 夜フェーズ（人狼 → 占い師 → 霊媒師 → 騎士）
 // ============================================================
 function sleep(ms, token) {
   return new Promise(resolve => setTimeout(() => resolve(token === G.phaseToken), ms));
@@ -2126,7 +2221,15 @@ async function startNightPhase() {
   clearTimers();
   G.phase = 'NIGHT';
   G.nightStep = 'INTRO';
-  G.nightActions = { attackTargetId: null, attackBy: null, seerTargetId: null, seerDone: false, guardTargetId: null };
+  G.nightActions = {
+    attackTargetId: null,
+    attackBy: null,
+    seerTargetId: null,
+    seerDone: false,
+    mediumRecorded: false,
+    mediumConfirmedIds: [],
+    guardTargetId: null,
+  };
 
   $('night-monitor').classList.remove('hidden');
   updateNightMonitor('🌙 夜が訪れました', '全員、目を閉じて伏せてください。');
@@ -2134,7 +2237,7 @@ async function startNightPhase() {
   renderAll();
 
   await setNarration('恐ろしい夜が訪れました。全員、目を閉じて伏せてください。');
-  if (!(await sleep(2500, token))) return;
+  if (!(await sleep(2200, token))) return;
 
   await runNightWerewolfStep(token);
 }
@@ -2146,22 +2249,44 @@ async function runNightWerewolfStep(token) {
   broadcastState();
   renderAll();
 
-  await setNarration('人狼の人は目を開けてください。そして、誰を襲うか決めてください。');
-  if (token !== G.phaseToken) return;
-
   const aliveWolves = G.players.filter(p => p.alive && p.role === 'werewolf');
-  const hasHumanWolf = aliveWolves.some(p => !p.isCom);
-  if (!hasHumanWolf && aliveWolves.length > 0) {
-    await runComNightAction(aliveWolves[0], 'attack', token);
+  const hasOnlineHumanWolf = aliveWolves.some(p => !p.isCom && p.connected);
+  const comWolf = aliveWolves.find(p => p.isCom) || aliveWolves[0];
+
+  const comTargetPromise = (!hasOnlineHumanWolf && aliveWolves.length > 0)
+    ? chooseComNightTarget(comWolf, 'attack')
+    : null;
+
+  await setNarration('人狼の人は目を開けてください。そして、誰を襲うか決めてください。');
+  if (token !== G.phaseToken || G.nightStep !== 'WEREWOLF') return;
+
+  if (aliveWolves.length === 0) {
+    if (!(await sleep(3000, token))) return;
+    await finishNightWerewolfStep(token);
+    return;
+  }
+
+  if (comTargetPromise) {
+    const target = await comTargetPromise;
+    if (token !== G.phaseToken || G.nightStep !== 'WEREWOLF') return;
+    if (!(await sleep(1600, token))) return;
+    if (token !== G.phaseToken || G.nightStep !== 'WEREWOLF') return;
+
+    if (target && !G.nightActions.attackTargetId) {
+      handleNightAction(comWolf, { action: 'attack', targetId: target.id });
+    } else if (!G.nightActions.attackTargetId) {
+      await finishNightWerewolfStep(token);
+    }
   }
 }
 
 async function finishNightWerewolfStep(token) {
   if (token !== G.phaseToken) return;
+  G.nightStep = 'WEREWOLF_CLOSE';
   updateNightMonitor('🐺 人狼のターン完了', '人狼は目を閉じてください...');
   broadcastState();
   await setNarration('人狼の人は目を閉じてください。');
-  if (!(await sleep(2200, token))) return;
+  if (!(await sleep(2000, token))) return;
 
   await runNightSeerStep(token);
 }
@@ -2169,33 +2294,117 @@ async function finishNightWerewolfStep(token) {
 async function runNightSeerStep(token) {
   if (token !== G.phaseToken) return;
   if (G.roleConfig.seer <= 0) {
-    await runNightKnightStep(token);
+    await runNightMediumStep(token);
     return;
   }
 
   G.nightStep = 'SEER';
   const aliveSeers = G.players.filter(p => p.alive && p.role === 'seer');
+  const hasOnlineHumanSeer = aliveSeers.some(p => !p.isCom && p.connected);
+  const comSeer = aliveSeers.find(p => p.isCom) || aliveSeers[0];
+
   updateNightMonitor('🔮 占い師のターン', '占い師の操作を待っています...');
   broadcastState();
   renderAll();
 
+  const comTargetPromise = (!hasOnlineHumanSeer && aliveSeers.length > 0)
+    ? chooseComNightTarget(comSeer, 'divine')
+    : null;
+
   await setNarration('占い師の人は目を開けてください。今夜、占いたい相手を1人選んでください。');
-  if (token !== G.phaseToken) return;
+  if (token !== G.phaseToken || G.nightStep !== 'SEER') return;
 
   if (aliveSeers.length === 0) {
-    if (!(await sleep(5000, token))) return;
+    if (!(await sleep(4500, token))) return;
     await finishNightSeerStep(token);
-  } else if (!aliveSeers.some(p => !p.isCom)) {
-    await runComNightAction(aliveSeers[0], 'divine', token);
+    return;
+  }
+
+  if (comTargetPromise) {
+    const target = await comTargetPromise;
+    if (token !== G.phaseToken || G.nightStep !== 'SEER') return;
+    if (!(await sleep(1600, token))) return;
+    if (token !== G.phaseToken || G.nightStep !== 'SEER') return;
+
+    if (target && !G.nightActions.seerTargetId) {
+      handleNightAction(comSeer, { action: 'divine', targetId: target.id });
+      if (!(await sleep(1200, token))) return;
+      if (token !== G.phaseToken || G.nightStep !== 'SEER') return;
+      handleNightAction(comSeer, { action: 'divine_confirm' });
+    } else {
+      await finishNightSeerStep(token);
+    }
   }
 }
 
 async function finishNightSeerStep(token) {
   if (token !== G.phaseToken) return;
+  G.nightStep = 'SEER_CLOSE';
   updateNightMonitor('🔮 占い師のターン完了', '占い師は目を閉じてください...');
   broadcastState();
   await setNarration('占い師の人は目を閉じてください。');
-  if (!(await sleep(2200, token))) return;
+  if (!(await sleep(2000, token))) return;
+
+  await runNightMediumStep(token);
+}
+
+async function runNightMediumStep(token) {
+  if (token !== G.phaseToken) return;
+  if (G.roleConfig.medium <= 0) {
+    await runNightKnightStep(token);
+    return;
+  }
+
+  G.nightStep = 'MEDIUM';
+  const aliveMediums = G.players.filter(p => p.alive && p.role === 'medium');
+  const onlineHumanMediums = aliveMediums.filter(p => !p.isCom && p.connected);
+
+  // 生存している霊媒師全員の履歴に本日の霊媒結果を記録（1回のみ）
+  if (!G.nightActions.mediumRecorded) {
+    G.nightActions.mediumRecorded = true;
+    if (G.lastExecutedToday) {
+      for (const m of aliveMediums) {
+        m.mediumHistory.push({
+          day: G.lastExecutedToday.day,
+          targetId: G.lastExecutedToday.id,
+          targetName: G.lastExecutedToday.name,
+          isWolf: G.lastExecutedToday.isWolf,
+        });
+      }
+      if (aliveMediums.length > 0) {
+        addLog('🌙 霊媒師に昼の追放者の霊媒結果を通知しました。');
+      }
+    }
+  }
+
+  updateNightMonitor('👻 霊媒師のターン', '霊媒師が結果を確認するのを待っています...');
+  broadcastState();
+  renderAll();
+
+  await setNarration('霊媒師の人は目を開けてください。昼に追放された人物の霊媒結果を確認してください。');
+  if (token !== G.phaseToken || G.nightStep !== 'MEDIUM') return;
+
+  if (aliveMediums.length === 0) {
+    // 死亡バレ防止のダミー待機
+    if (!(await sleep(4500, token))) return;
+    await finishNightMediumStep(token);
+    return;
+  }
+
+  if (onlineHumanMediums.length === 0) {
+    // 生存霊媒師がCOMのみ（または人間が切断中）の場合は自動で次へ
+    if (!(await sleep(2600, token))) return;
+    await finishNightMediumStep(token);
+  }
+}
+
+async function finishNightMediumStep(token) {
+  if (token !== G.phaseToken) return;
+  G.nightStep = 'MEDIUM_CLOSE';
+  updateNightMonitor('👻 霊媒師のターン完了', '霊媒師は目を閉じてください...');
+  broadcastState();
+  await setNarration('霊媒師の人は目を閉じてください。');
+  if (!(await sleep(2000, token))) return;
 
   await runNightKnightStep(token);
 }
@@ -2209,27 +2418,47 @@ async function runNightKnightStep(token) {
 
   G.nightStep = 'KNIGHT';
   const aliveKnights = G.players.filter(p => p.alive && p.role === 'knight');
+  const hasOnlineHumanKnight = aliveKnights.some(p => !p.isCom && p.connected);
+  const comKnight = aliveKnights.find(p => p.isCom) || aliveKnights[0];
+
   updateNightMonitor('🛡️ 騎士のターン', '騎士の操作を待っています...');
   broadcastState();
   renderAll();
 
+  const comTargetPromise = (!hasOnlineHumanKnight && aliveKnights.length > 0)
+    ? chooseComNightTarget(comKnight, 'guard')
+    : null;
+
   await setNarration('騎士の人は目を開けてください。今夜、人狼の襲撃から守る相手を1人選んでください。');
-  if (token !== G.phaseToken) return;
+  if (token !== G.phaseToken || G.nightStep !== 'KNIGHT') return;
 
   if (aliveKnights.length === 0) {
-    if (!(await sleep(5000, token))) return;
+    if (!(await sleep(4500, token))) return;
     await finishNightKnightStep(token);
-  } else if (!aliveKnights.some(p => !p.isCom)) {
-    await runComNightAction(aliveKnights[0], 'guard', token);
+    return;
+  }
+
+  if (comTargetPromise) {
+    const target = await comTargetPromise;
+    if (token !== G.phaseToken || G.nightStep !== 'KNIGHT') return;
+    if (!(await sleep(1600, token))) return;
+    if (token !== G.phaseToken || G.nightStep !== 'KNIGHT') return;
+
+    if (target && !G.nightActions.guardTargetId) {
+      handleNightAction(comKnight, { action: 'guard', targetId: target.id });
+    } else {
+      await finishNightKnightStep(token);
+    }
   }
 }
 
 async function finishNightKnightStep(token) {
   if (token !== G.phaseToken) return;
+  G.nightStep = 'KNIGHT_CLOSE';
   updateNightMonitor('🛡️ 騎士のターン完了', '騎士は目を閉じてください...');
   broadcastState();
   await setNarration('騎士の人は目を閉じてください。');
-  if (!(await sleep(2200, token))) return;
+  if (!(await sleep(2000, token))) return;
 
   await runNightJudgement(token);
 }
@@ -2264,6 +2493,19 @@ function handleNightAction(player, msg) {
     if (G.nightActions.seerDone) return;
     G.nightActions.seerDone = true;
     finishNightSeerStep(token);
+    return;
+  }
+
+  if (msg.action === 'medium_confirm' && G.nightStep === 'MEDIUM' && player.role === 'medium' && player.alive) {
+    if (!G.nightActions.mediumConfirmedIds.includes(player.id)) {
+      G.nightActions.mediumConfirmedIds.push(player.id);
+    }
+    const onlineHumanMediums = G.players.filter(p => p.alive && p.role === 'medium' && !p.isCom && p.connected);
+    if (onlineHumanMediums.every(m => G.nightActions.mediumConfirmedIds.includes(m.id))) {
+      finishNightMediumStep(token);
+    } else {
+      broadcastState();
+    }
     return;
   }
 
@@ -2303,7 +2545,7 @@ async function runNightJudgement(token) {
 3. 襲撃対象がnull（スキップ等）の場合は犠牲者なしとします。
 4. 結果を反映した後の生存者で勝敗判定を行います：
    - 生存している「人狼(werewolf)」が 0人 → 市民陣営勝利 (gameOver: true, winner: "villagers")
-   - 生存している「人狼(werewolf)」の数 >= 生存している「人間側(villager, seer, knight, madman の合計)」の数 → 人狼陣営勝利 (gameOver: true, winner: "werewolves")
+   - 生存している「人狼(werewolf)」の数 >= 生存している「人間側(villager, seer, medium, knight, madman の合計)」の数 → 人狼陣営勝利 (gameOver: true, winner: "werewolves")
    - それ以外 → ゲーム続行 (gameOver: false, winner: null)
 5. narrationは「朝になりました。全員、目を開けてください。」から始め、犠牲者の有無と（ゲーム終了時は勝敗宣言、続行時は議論開始の促し）を臨場感たっぷりの日本語（70〜140文字）で書いてください。役職のネタバレは厳禁です。
 
@@ -2338,6 +2580,8 @@ async function runNightJudgement(token) {
       killed.alive = false;
     }
 
+    verifyWinCondition(result);
+
     G.history.push(`${G.day}日目夜：${killed ? killed.name + 'が犠牲になった' : '犠牲者なし（平和な朝）'}。`);
     $('night-monitor').classList.add('hidden');
 
@@ -2370,7 +2614,7 @@ async function runNightJudgement(token) {
   };
 
   try {
-    const result = await callGeminiJSON(systemPrompt, payload);
+    const result = await callGeminiJSON(systemPrompt, payload, 0.4, 20000);
     applyResult(result);
   } catch (err) {
     G.judging = false;
@@ -2379,13 +2623,21 @@ async function runNightJudgement(token) {
 }
 
 function forceNextNightStep() {
-  const token = G.phaseToken;
   if (G.phase !== 'NIGHT') return;
-  if (G.nightStep === 'INTRO') runNightWerewolfStep(token);
-  else if (G.nightStep === 'WEREWOLF') finishNightWerewolfStep(token);
-  else if (G.nightStep === 'SEER') finishNightSeerStep(token);
-  else if (G.nightStep === 'KNIGHT') finishNightKnightStep(token);
-  else if (G.nightStep === 'RESOLVE') runNightJudgement(token);
+  const curStep = G.nightStep;
+  const token = ++G.phaseToken;
+  G.judging = false;
+  stopSpeech();
+
+  if (curStep === 'INTRO') runNightWerewolfStep(token);
+  else if (curStep === 'WEREWOLF') finishNightWerewolfStep(token);
+  else if (curStep === 'WEREWOLF_CLOSE') runNightSeerStep(token);
+  else if (curStep === 'SEER') finishNightSeerStep(token);
+  else if (curStep === 'SEER_CLOSE') runNightMediumStep(token);
+  else if (curStep === 'MEDIUM') finishNightMediumStep(token);
+  else if (curStep === 'MEDIUM_CLOSE') runNightKnightStep(token);
+  else if (curStep === 'KNIGHT') finishNightKnightStep(token);
+  else if (curStep === 'KNIGHT_CLOSE' || curStep === 'RESOLVE') runNightJudgement(token);
 }
 
 function updateNightMonitor(title, sub) {
@@ -2404,6 +2656,7 @@ function resetToLobby() {
   G.day = 0;
   G.votes = {};
   G.voteHistory = [];
+  G.lastExecutedToday = null;
   G.winner = null;
   G.history = [];
   G.discussionLog = [];
@@ -2412,6 +2665,7 @@ function resetToLobby() {
     p.alive = true;
     p.roleConfirmed = !!p.isCom;
     p.seerHistory = [];
+    p.mediumHistory = [];
     p.lastGuardedId = null;
   });
   $('chat-box').innerHTML = '';
