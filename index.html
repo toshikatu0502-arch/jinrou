@@ -55,10 +55,10 @@
   main {
     flex: 1;
     display: grid;
-    grid-template-columns: 1fr 340px;
+    grid-template-columns: 1fr 350px;
     gap: 16px;
     padding: 16px;
-    max-width: 1440px;
+    max-width: 1460px;
     width: 100%;
     margin: 0 auto;
   }
@@ -305,7 +305,8 @@
   .field input[type="text"],
   .field input[type="password"],
   .field input[type="number"],
-  .field select {
+  .field select,
+  .field textarea {
     width: 100%;
     padding: 8px 10px;
     border-radius: 8px;
@@ -313,6 +314,22 @@
     background: #12131e;
     color: var(--text);
     font-size: 13px;
+    font-family: inherit;
+  }
+  .field textarea { resize: vertical; min-height: 54px; line-height: 1.4; }
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text);
+    margin-bottom: 10px;
+    cursor: pointer;
+  }
+  .sub-divider {
+    border-top: 1px solid #2b3048;
+    margin: 12px 0;
+    padding-top: 10px;
   }
   .role-grid {
     display: grid;
@@ -368,7 +385,7 @@
     <div class="card">
       <h2>
         <span>AIホスト（Gemini）アナウンス</span>
-        <span id="ai-busy" style="font-size:12px; color:#5aa3f0;" class="hidden">⏳ Geminiが思考・判定中...</span>
+        <span id="ai-busy" style="font-size:12px; color:#5aa3f0;" class="hidden">⏳ Gemini処理中...</span>
       </h2>
       <div class="narration-box">
         <div id="narration-text" class="narration-text">右側のQRコードからプレイヤーが参加（または「+COM追加」）し、APIキーを入力して「ゲーム開始」を押してください。</div>
@@ -454,34 +471,72 @@
       </div>
     </div>
 
-    <!-- Gemini API設定 -->
+    <!-- Gemini API & 音声設定 -->
     <div class="card">
-      <h2>🤖 Gemini API設定</h2>
+      <h2>🤖 Gemini API・音声設定</h2>
       <div class="field">
         <label for="api-key">Gemini APIキー（このタブ内に一時保存）</label>
         <input id="api-key" type="password" placeholder="AIza..." autocomplete="off">
       </div>
       <div class="field">
-        <label for="model-input">使用モデル（選択または直接入力）</label>
+        <label for="model-input">判定・思考モデル</label>
         <input id="model-input" type="text" list="model-datalist" value="gemini-3.5-flash-lite" placeholder="例: gemini-3.5-flash-lite">
         <datalist id="model-datalist">
-          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（推奨・最新）</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（推奨）</option>
           <option value="gemini-3.5-flash">gemini-3.5-flash</option>
           <option value="gemini-3.5-pro">gemini-3.5-pro</option>
-          <option value="gemini-3.0-flash">gemini-3.0-flash</option>
         </datalist>
-        <div id="model-fetch-msg" style="font-size:11px; color:var(--muted); margin-top:4px;"></div>
       </div>
-      <div class="btn-row" style="margin-bottom:10px;">
+      <div class="btn-row" style="margin-bottom:6px;">
         <button id="btn-fetch-models" class="btn-info btn-sm">利用可能モデル取得</button>
         <button id="btn-clear-key" class="btn-sm">キー消去</button>
       </div>
-      <div class="field">
-        <label for="voice-rate">読み上げ速度（<span id="voice-rate-val">1.00</span>倍）</label>
-        <input id="voice-rate" type="range" min="0.7" max="1.5" step="0.05" value="1.0" style="width:100%;">
-      </div>
-      <div class="btn-row">
-        <button id="btn-test-voice" class="btn-sm">音声テスト</button>
+      <div id="model-fetch-msg" style="font-size:11px; color:var(--muted); margin-bottom:6px;"></div>
+
+      <div class="sub-divider">
+        <div class="field">
+          <label for="tts-mode">読み上げ方式</label>
+          <select id="tts-mode">
+            <option value="gemini" selected>🎙️ Gemini TTS（キャッシュ＆自動フォールバック）</option>
+            <option value="browser">🔊 ブラウザ標準音声のみ（API消費ゼロ）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="tts-model-input">音声生成モデル（TTS）</label>
+          <input id="tts-model-input" type="text" list="tts-model-datalist" value="gemini-3.8-flash-tts" placeholder="例: gemini-3.8-flash-tts">
+          <datalist id="tts-model-datalist">
+            <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts（推奨・高表現）</option>
+            <option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts（軽量）</option>
+            <option value="gemini-2.5-flash-preview-tts">gemini-2.5-flash-preview-tts</option>
+          </datalist>
+        </div>
+        <div class="field">
+          <label for="tts-voice">話者ボイス（低音男性プリセット）</label>
+          <select id="tts-voice">
+            <option value="Charon" selected>Charon（低く重厚・おすすめ）</option>
+            <option value="Fenrir">Fenrir（太く力強い低音）</option>
+            <option value="Orus">Orus（落ち着いた威厳ある男性）</option>
+            <option value="Algenib">Algenib（渋くハスキーな低音）</option>
+            <option value="Enceladus">Enceladus（静かで不気味な低音）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="tts-style">演技指示プロンプト</label>
+          <textarea id="tts-style">低く重厚な男性ナレーターとして、威厳と不気味な緊張感を込め、落ち着いたテンポで日本語のセリフを読み上げてください。</textarea>
+        </div>
+        <label class="check-row">
+          <input id="tts-fx" type="checkbox" checked>
+          <span>重厚エフェクト（低音強化＋館の残響）</span>
+        </label>
+        <div class="field">
+          <label for="voice-rate">再生速度（<span id="voice-rate-val">0.95</span>倍）</label>
+          <input id="voice-rate" type="range" min="0.75" max="1.35" step="0.05" value="0.95" style="width:100%;">
+        </div>
+        <div class="btn-row">
+          <button id="btn-test-voice" class="btn-primary btn-sm">🎙️ 音声テスト</button>
+          <button id="btn-clear-tts-cache" class="btn-sm">キャッシュ消去</button>
+        </div>
+        <div id="tts-cache-info" style="font-size:11px; color:var(--muted); margin-top:6px;">定型音声キャッシュ: 0件</div>
       </div>
     </div>
 
@@ -532,12 +587,12 @@ const COM_NAMES = [
 // ============================================================
 const G = {
   gameId: null,
-  phase: 'LOBBY', // LOBBY | ROLE_CHECK | DAY_DISCUSS | DAY_VOTE | VOTE_RESULT | NIGHT | GAME_OVER
+  phase: 'LOBBY',
   day: 0,
-  players: [],    // { id, name, conn, connected, isCom, role, alive, roleConfirmed, seerHistory: [], lastGuardedId }
+  players: [],
   roleConfig: { werewolf: 1, seer: 1, knight: 1, madman: 0 },
-  votes: {},      // voterId -> targetId
-  voteHistory: [], // [{ day, pairs, tally, executedId, executedName, tieBreakNote }]
+  votes: {},
+  voteHistory: [],
   nightStep: null,
   nightActions: { attackTargetId: null, attackBy: null, seerTargetId: null, seerDone: false, guardTargetId: null },
   winner: null,
@@ -572,11 +627,15 @@ $('api-key').addEventListener('input', () => {
 });
 
 const savedModel = sessionStorage.getItem('werewolf_gemini_model');
-if (savedModel && !/gemini-2\.5-flash/.test(savedModel)) {
-  $('model-input').value = savedModel;
-}
+if (savedModel && !/gemini-2\.5-flash/.test(savedModel)) $('model-input').value = savedModel;
 $('model-input').addEventListener('input', () => {
   sessionStorage.setItem('werewolf_gemini_model', $('model-input').value.trim());
+});
+
+const savedTtsModel = sessionStorage.getItem('werewolf_gemini_tts_model');
+if (savedTtsModel) $('tts-model-input').value = savedTtsModel;
+$('tts-model-input').addEventListener('input', () => {
+  sessionStorage.setItem('werewolf_gemini_tts_model', $('tts-model-input').value.trim());
 });
 
 $('btn-clear-key').addEventListener('click', () => {
@@ -588,7 +647,7 @@ $('voice-rate').addEventListener('input', () => {
   $('voice-rate-val').textContent = Number($('voice-rate').value).toFixed(2);
 });
 
-// 利用可能なGeminiモデル一覧をAPIから取得してdatalistに反映
+// 利用可能なGeminiモデル一覧を取得（テキスト用＆TTS用の両方を更新）
 $('btn-fetch-models').addEventListener('click', async () => {
   const apiKey = $('api-key').value.trim();
   const msgEl = $('model-fetch-msg');
@@ -603,29 +662,39 @@ $('btn-fetch-models').addEventListener('click', async () => {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
-    const models = (data.models || [])
+
+    const allModels = (data.models || [])
       .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
       .map(m => String(m.name || '').replace(/^models\//, ''))
       .filter(name => /gemini/i.test(name));
 
-    if (!models.length) {
-      msgEl.style.color = 'var(--danger)';
-      msgEl.textContent = '利用可能なGeminiモデルが見つかりませんでした。';
-      return;
-    }
-    const dl = $('model-datalist');
-    dl.innerHTML = models.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+    const textModels = allModels.filter(m => !/tts/i.test(m));
+    const ttsModels = allModels.filter(m => /tts/i.test(m));
 
-    const preferred = models.find(m => m === 'gemini-3.5-flash-lite')
-      || models.find(m => /flash-lite/i.test(m))
-      || models.find(m => /flash/i.test(m))
-      || models[0];
-    if (preferred) {
-      $('model-input').value = preferred;
-      sessionStorage.setItem('werewolf_gemini_model', preferred);
+    if (textModels.length) {
+      $('model-datalist').innerHTML = textModels.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+      const prefText = textModels.find(m => m === 'gemini-3.5-flash-lite')
+        || textModels.find(m => /flash-lite/i.test(m))
+        || textModels.find(m => /flash/i.test(m))
+        || textModels[0];
+      if (prefText) {
+        $('model-input').value = prefText;
+        sessionStorage.setItem('werewolf_gemini_model', prefText);
+      }
+    }
+    if (ttsModels.length) {
+      $('tts-model-datalist').innerHTML = ttsModels.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+      const prefTts = ttsModels.find(m => m === 'gemini-3.8-flash-tts')
+        || ttsModels.find(m => /3\.8.*tts/i.test(m))
+        || ttsModels.find(m => /flash.*tts/i.test(m))
+        || ttsModels[0];
+      if (prefTts) {
+        $('tts-model-input').value = prefTts;
+        sessionStorage.setItem('werewolf_gemini_tts_model', prefTts);
+      }
     }
     msgEl.style.color = 'var(--ok)';
-    msgEl.textContent = `${models.length}件取得（選択中: ${preferred}）`;
+    msgEl.textContent = `取得完了（判定:${textModels.length}件 / 音声TTS:${ttsModels.length}件）`;
   } catch (err) {
     msgEl.style.color = 'var(--danger)';
     msgEl.textContent = `取得失敗: ${err.message}`;
@@ -633,7 +702,7 @@ $('btn-fetch-models').addEventListener('click', async () => {
 });
 
 // ============================================================
-// ログ＆音声読み上げ（Web Speech API）
+// ログ
 // ============================================================
 function addLog(text) {
   const box = $('log-box');
@@ -656,46 +725,249 @@ function addChatMessage(speakerName, text) {
   addLog(`💬 ${speakerName}「${text}」`);
 }
 
-function getJapaneseVoice() {
+// ============================================================
+// 音声キャッシュ（メモリ + IndexedDB永続化）
+// ============================================================
+const ttsMemCache = new Map(); // key -> ArrayBuffer (WAV等)
+const TTS_DB_NAME = 'werewolf_tts_cache_db';
+const TTS_STORE_NAME = 'audio_clips';
+let ttsDbPromise = null;
+
+function openTtsDb() {
+  if (ttsDbPromise) return ttsDbPromise;
+  if (!('indexedDB' in window)) return Promise.resolve(null);
+  ttsDbPromise = new Promise(resolve => {
+    try {
+      const req = indexedDB.open(TTS_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(TTS_STORE_NAME)) {
+          db.createObjectStore(TTS_STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (e) {
+      resolve(null);
+    }
+  });
+  return ttsDbPromise;
+}
+
+async function ttsCacheGet(key) {
+  if (ttsMemCache.has(key)) return ttsMemCache.get(key);
+  const db = await openTtsDb();
+  if (!db) return null;
+  return new Promise(resolve => {
+    try {
+      const tx = db.transaction(TTS_STORE_NAME, 'readonly');
+      const req = tx.objectStore(TTS_STORE_NAME).get(key);
+      req.onsuccess = () => {
+        const val = req.result || null;
+        if (val) ttsMemCache.set(key, val);
+        resolve(val);
+      };
+      req.onerror = () => resolve(null);
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+async function ttsCacheSet(key, arrayBuffer) {
+  ttsMemCache.set(key, arrayBuffer);
+  const db = await openTtsDb();
+  if (db) {
+    await new Promise(resolve => {
+      try {
+        const tx = db.transaction(TTS_STORE_NAME, 'readwrite');
+        tx.objectStore(TTS_STORE_NAME).put(arrayBuffer, key);
+        tx.oncomplete = resolve;
+        tx.onerror = resolve;
+      } catch (e) {
+        resolve();
+      }
+    });
+  }
+  updateTtsCacheCount();
+}
+
+async function ttsCacheClearAll() {
+  ttsMemCache.clear();
+  const db = await openTtsDb();
+  if (db) {
+    await new Promise(resolve => {
+      try {
+        const tx = db.transaction(TTS_STORE_NAME, 'readwrite');
+        tx.objectStore(TTS_STORE_NAME).clear();
+        tx.oncomplete = resolve;
+        tx.onerror = resolve;
+      } catch (e) {
+        resolve();
+      }
+    });
+  }
+  updateTtsCacheCount();
+}
+
+async function updateTtsCacheCount() {
+  const el = $('tts-cache-info');
+  if (!el) return;
+  let count = ttsMemCache.size;
+  const db = await openTtsDb();
+  if (db) {
+    count = await new Promise(resolve => {
+      try {
+        const tx = db.transaction(TTS_STORE_NAME, 'readonly');
+        const req = tx.objectStore(TTS_STORE_NAME).count();
+        req.onsuccess = () => resolve(Math.max(req.result || 0, ttsMemCache.size));
+        req.onerror = () => resolve(ttsMemCache.size);
+      } catch (e) {
+        resolve(ttsMemCache.size);
+      }
+    });
+  }
+  el.textContent = `音声キャッシュ保存数: ${count}件（定型文は自動再利用）`;
+}
+
+$('btn-clear-tts-cache').addEventListener('click', async () => {
+  await ttsCacheClearAll();
+  addLog('🗑️ 保存されていた音声キャッシュをすべて消去しました。');
+});
+
+// ============================================================
+// Gemini TTS 生成 + Web Audio 再生（低音強化＋残響） + フォールバック
+// ============================================================
+let audioCtx = null;
+let reverbImpulse = null;
+let currentAudioSource = null;
+let currentFallbackAudio = null;
+let currentTtsAbort = null;
+let currentSpeechResolver = null;
+let speechSeq = 0;
+let ttsCooldownUntil = 0; // 429発生時の一時クールダウン
+
+function ensureAudioContext() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+// 館風の落ち着いたショートリバーブ用インパルス応答を生成
+function getReverbImpulse(ctx) {
+  if (reverbImpulse && reverbImpulse.sampleRate === ctx.sampleRate) return reverbImpulse;
+  const duration = 0.75;
+  const length = Math.floor(ctx.sampleRate * duration);
+  const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = buffer.getChannelData(ch);
+    for (let i = 0; i < length; i++) {
+      const decay = Math.pow(1 - i / length, 3.2);
+      data[i] = (Math.random() * 2 - 1) * decay * 0.5;
+    }
+  }
+  reverbImpulse = buffer;
+  return buffer;
+}
+
+function base64ToUint8Array(b64) {
+  const bin = atob(b64);
+  const len = bin.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+// 生PCM(16-bit LE Mono)にWAVヘッダーを付与して汎用WAV ArrayBuffer化
+function pcm16ToWavBuffer(pcmBytes, sampleRate = 24000, numChannels = 1) {
+  const dataSize = pcmBytes.byteLength;
+  const buf = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buf);
+  const writeStr = (off, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true);  // AudioFormat = PCM
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * numChannels * 2, true); // ByteRate
+  view.setUint16(32, numChannels * 2, true); // BlockAlign
+  view.setUint16(34, 16, true); // BitsPerSample
+  writeStr(36, 'data');
+  view.setUint32(40, dataSize, true);
+  new Uint8Array(buf, 44).set(pcmBytes);
+  return buf;
+}
+
+function getMaleFallbackVoice() {
   if (!('speechSynthesis' in window)) return null;
   const voices = speechSynthesis.getVoices();
-  return voices.find(v => v.lang === 'ja-JP' && /Google|Kyoko|O-Ren|Nanami|Haruka/i.test(v.name))
+  return voices.find(v => v.lang && v.lang.startsWith('ja') && /Keita|Ichiro|Otoya|Hattori|Takumi|Male/i.test(v.name))
+      || voices.find(v => v.lang === 'ja-JP')
       || voices.find(v => v.lang && v.lang.startsWith('ja'))
       || null;
 }
 if ('speechSynthesis' in window) {
-  speechSynthesis.onvoiceschanged = () => getJapaneseVoice();
+  speechSynthesis.onvoiceschanged = () => getMaleFallbackVoice();
 }
 
 function stopSpeech() {
+  speechSeq++;
+  if (currentTtsAbort) {
+    try { currentTtsAbort.abort(); } catch (e) {}
+    currentTtsAbort = null;
+  }
+  if (currentAudioSource) {
+    try { currentAudioSource.onended = null; currentAudioSource.stop(); } catch (e) {}
+    currentAudioSource = null;
+  }
+  if (currentFallbackAudio) {
+    try { currentFallbackAudio.pause(); currentFallbackAudio.src = ''; } catch (e) {}
+    currentFallbackAudio = null;
+  }
   if ('speechSynthesis' in window) {
     try { speechSynthesis.cancel(); } catch (e) {}
+  }
+  if (currentSpeechResolver) {
+    const fn = currentSpeechResolver;
+    currentSpeechResolver = null;
+    fn();
   }
   $('speaking-indicator').textContent = '';
 }
 
-function speak(text) {
-  G.lastSpokenText = text;
-  if (!G.voiceEnabled || !text || !('speechSynthesis' in window)) {
-    return Promise.resolve();
-  }
-  stopSpeech();
+function speakWithBrowser(text, seq, reasonLabel = 'ブラウザ音声') {
+  if (!('speechSynthesis' in window)) return Promise.resolve();
   return new Promise(resolve => {
     let done = false;
     const finish = () => {
       if (done) return;
       done = true;
-      $('speaking-indicator').textContent = '';
+      if (currentSpeechResolver === finish) currentSpeechResolver = null;
+      if (seq === speechSeq) $('speaking-indicator').textContent = '';
       resolve();
     };
+    currentSpeechResolver = finish;
     try {
       const uttr = new SpeechSynthesisUtterance(text);
       uttr.lang = 'ja-JP';
-      const v = getJapaneseVoice();
+      const v = getMaleFallbackVoice();
       if (v) uttr.voice = v;
-      uttr.rate = Number($('voice-rate').value) || 1.0;
-      uttr.pitch = 1.0;
-      uttr.onstart = () => { $('speaking-indicator').textContent = '🔊 読み上げ中...'; };
+      uttr.rate = Number($('voice-rate').value) || 0.95;
+      // ブラウザ標準音声でも少しでも重厚になるよう低めピッチに設定
+      uttr.pitch = 0.78;
+      uttr.onstart = () => {
+        if (seq === speechSeq) $('speaking-indicator').textContent = `🔊 ${reasonLabel}で読み上げ中...`;
+      };
       uttr.onend = finish;
       uttr.onerror = finish;
       const estMs = Math.max(4000, Math.min(35000, text.length * 260 / uttr.rate + 2500));
@@ -705,6 +977,212 @@ function speak(text) {
       finish();
     }
   });
+}
+
+async function fetchGeminiTtsAudioBuffer(text, signal) {
+  const apiKey = $('api-key').value.trim();
+  if (!apiKey) {
+    const err = new Error('APIキー未入力');
+    err.status = 0;
+    throw err;
+  }
+  const ttsModel = ($('tts-model-input').value.trim() || 'gemini-3.8-flash-tts').replace(/^models\//, '');
+  const voiceName = $('tts-voice').value || 'Charon';
+  const stylePrompt = $('tts-style').value.trim() || '低く重厚な男性ナレーターとして、落ち着いたテンポで日本語のセリフを読み上げてください。';
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ttsModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const promptText = `${stylePrompt}\n\n以下のセリフだけをそのまま読み上げてください：\n${text}`;
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal,
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: promptText }] }],
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: { voiceName },
+          },
+        },
+      },
+    }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data?.error?.message || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const audioPart = parts.find(p => p?.inlineData?.data);
+  if (!audioPart) {
+    const err = new Error('Gemini TTSから音声データが返されませんでした');
+    err.status = 500;
+    throw err;
+  }
+
+  const mime = String(audioPart.inlineData.mimeType || 'audio/L16;codec=pcm;rate=24000');
+  const rawBytes = base64ToUint8Array(audioPart.inlineData.data);
+  if (/pcm|L16/i.test(mime)) {
+    const rateMatch = mime.match(/rate=(\d+)/i);
+    const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+    return pcm16ToWavBuffer(rawBytes, sampleRate, 1);
+  }
+  return rawBytes.buffer.slice(rawBytes.byteOffset, rawBytes.byteOffset + rawBytes.byteLength);
+}
+
+async function playAudioArrayBuffer(wavBuffer, seq, label) {
+  const rate = Number($('voice-rate').value) || 0.95;
+  const useFx = $('tts-fx').checked;
+  const ctx = ensureAudioContext();
+
+  if (ctx) {
+    try {
+      // decodeAudioDataはバッファを消費するためsliceでコピーを渡す
+      const decoded = await ctx.decodeAudioData(wavBuffer.slice(0));
+      if (seq !== speechSeq) return;
+
+      return await new Promise(resolve => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          if (currentSpeechResolver === finish) currentSpeechResolver = null;
+          if (currentAudioSource === src) currentAudioSource = null;
+          if (seq === speechSeq) $('speaking-indicator').textContent = '';
+          resolve();
+        };
+        currentSpeechResolver = finish;
+
+        const src = ctx.createBufferSource();
+        src.buffer = decoded;
+        src.playbackRate.value = rate;
+        currentAudioSource = src;
+
+        if (useFx) {
+          // 低音を少し持ち上げ、館風のうっすらとした残響をブレンド
+          const lowShelf = ctx.createBiquadFilter();
+          lowShelf.type = 'lowshelf';
+          lowShelf.frequency.value = 180;
+          lowShelf.gain.value = 4.5;
+
+          const dryGain = ctx.createGain();
+          dryGain.gain.value = 0.92;
+
+          const convolver = ctx.createConvolver();
+          convolver.buffer = getReverbImpulse(ctx);
+          const wetGain = ctx.createGain();
+          wetGain.gain.value = 0.22;
+
+          src.connect(lowShelf);
+          lowShelf.connect(dryGain);
+          dryGain.connect(ctx.destination);
+          lowShelf.connect(convolver);
+          convolver.connect(wetGain);
+          wetGain.connect(ctx.destination);
+        } else {
+          src.connect(ctx.destination);
+        }
+
+        $('speaking-indicator').textContent = `🎙️ ${label}`;
+        src.onended = finish;
+        src.start(0);
+
+        const safetyMs = Math.ceil((decoded.duration / rate) * 1000) + 2000;
+        setTimeout(finish, safetyMs);
+      });
+    } catch (e) {
+      // Web Audioデコード失敗時はHTMLAudioElementでフォールバック再生
+    }
+  }
+
+  // HTMLAudioElement フォールバック
+  if (seq !== speechSeq) return;
+  return new Promise(resolve => {
+    let done = false;
+    const blob = new Blob([wavBuffer], { type: 'audio/wav' });
+    const objUrl = URL.createObjectURL(blob);
+    const audio = new Audio(objUrl);
+    audio.playbackRate = rate;
+    currentFallbackAudio = audio;
+
+    const finish = () => {
+      if (done) return;
+      done = true;
+      URL.revokeObjectURL(objUrl);
+      if (currentSpeechResolver === finish) currentSpeechResolver = null;
+      if (currentFallbackAudio === audio) currentFallbackAudio = null;
+      if (seq === speechSeq) $('speaking-indicator').textContent = '';
+      resolve();
+    };
+    currentSpeechResolver = finish;
+    $('speaking-indicator').textContent = `🎙️ ${label}`;
+    audio.onended = finish;
+    audio.onerror = finish;
+    audio.play().catch(finish);
+  });
+}
+
+async function speak(text) {
+  G.lastSpokenText = text;
+  if (!G.voiceEnabled || !text) return;
+
+  stopSpeech();
+  const seq = speechSeq;
+  const mode = $('tts-mode').value;
+  const apiKey = $('api-key').value.trim();
+
+  // ブラウザ音声のみモード、またはAPIキー未入力時は標準音声へ
+  if (mode !== 'gemini' || !apiKey) {
+    return speakWithBrowser(text, seq, 'ブラウザ標準音声');
+  }
+
+  const ttsModel = ($('tts-model-input').value.trim() || 'gemini-3.8-flash-tts').replace(/^models\//, '');
+  const voiceName = $('tts-voice').value || 'Charon';
+  const stylePrompt = $('tts-style').value.trim();
+  const cacheKey = `${ttsModel}|${voiceName}|${stylePrompt}|${text}`;
+
+  // 1. キャッシュ確認（429クールダウン中でもキャッシュ済み定型文ならGemini音声で即再生）
+  const cached = await ttsCacheGet(cacheKey);
+  if (seq !== speechSeq) return;
+  if (cached) {
+    return playAudioArrayBuffer(cached, seq, `Gemini TTS (${voiceName} / キャッシュ再生)`);
+  }
+
+  // 2. 429クールダウン中なら即座に標準音声でフォールバック
+  const now = Date.now();
+  if (now < ttsCooldownUntil) {
+    const remain = Math.ceil((ttsCooldownUntil - now) / 1000);
+    return speakWithBrowser(text, seq, `標準音声フォールバック(上限待機 ${remain}秒)`);
+  }
+
+  // 3. Gemini TTS で新規生成
+  const ac = new AbortController();
+  currentTtsAbort = ac;
+  $('speaking-indicator').textContent = '⏳ Gemini音声を生成中...';
+
+  try {
+    const wavBuf = await fetchGeminiTtsAudioBuffer(text, ac.signal);
+    if (seq !== speechSeq) return;
+    currentTtsAbort = null;
+    await ttsCacheSet(cacheKey, wavBuf);
+    if (seq !== speechSeq) return;
+    return playAudioArrayBuffer(wavBuf, seq, `Gemini TTS (${voiceName} / 新規生成)`);
+  } catch (err) {
+    if (seq !== speechSeq || err.name === 'AbortError') return;
+    currentTtsAbort = null;
+    if (err.status === 429) {
+      ttsCooldownUntil = Date.now() + 60000;
+      addLog('⚠️ Gemini TTSが無料枠の上限(429)に達したため、60秒間ブラウザ標準音声へ自動フォールバックします。');
+      return speakWithBrowser(text, seq, '標準音声フォールバック(429回避)');
+    }
+    addLog(`⚠️ Gemini TTS失敗(${err.message})のためブラウザ標準音声で読み上げます。`);
+    return speakWithBrowser(text, seq, '標準音声フォールバック');
+  }
 }
 
 function setNarration(text, reason = '', shouldSpeak = true) {
@@ -718,7 +1196,7 @@ function setNarration(text, reason = '', shouldSpeak = true) {
 }
 
 // ============================================================
-// Gemini API 通信（構造化JSON）
+// Gemini API 通信（構造化JSON判定・思考）
 // ============================================================
 async function callGeminiJSON(systemPrompt, userPayload, temperature = 0.4) {
   const apiKey = $('api-key').value.trim();
@@ -1405,6 +1883,7 @@ function shuffle(arr) {
 }
 
 function startGame() {
+  ensureAudioContext();
   updateRoleConfigUI();
   if ($('btn-start-game').disabled) return;
   if (!$('api-key').value.trim()) {
@@ -1456,6 +1935,7 @@ function startGame() {
 }
 
 function startDayDiscuss(customNarration = null) {
+  ensureAudioContext();
   G.phaseToken++;
   G.judging = false;
   clearTimers();
@@ -1469,13 +1949,14 @@ function startDayDiscuss(customNarration = null) {
   if (customNarration) {
     setNarration(customNarration);
   } else {
-    setNarration(`${G.day}日目の昼になりました。生存している全員で話し合い、怪しい人物を見つけてください。議論時間は${mins}分です。`);
+    setNarration('昼の議論を開始します。生存している全員で話し合い、村に潜む人狼を見つけ出してください。');
   }
   broadcastState();
   renderAll();
 }
 
 function startDayVote() {
+  ensureAudioContext();
   const token = ++G.phaseToken;
   G.judging = false;
   clearTimers();
@@ -1527,7 +2008,7 @@ async function runDayVoteJudgement() {
    - 生存している「人狼(werewolf)」の数 >= 生存している「人間側(villager, seer, knight, madman の合計)」の数 → 人狼陣営の勝利 (gameOver: true, winner: "werewolves")
    - それ以外 → ゲーム続行 (gameOver: false, winner: null)
    ※重要：狂人(madman)は勝敗人数カウントでは人間側に含めます。
-4. narrationは、音声読み上げ用として日本語で簡潔かつ臨場感のある進行文（80〜160文字程度）にしてください。秘密情報（まだ公開されていない役職名など）はゲーム続行中には絶対に漏らさないでください。
+4. narrationは、音声読み上げ用として日本語で簡潔かつ臨場感のある進行文（70〜140文字程度）にしてください。秘密情報（まだ公開されていない役職名など）はゲーム続行中には絶対に漏らさないでください。
 
 【出力JSONスキーマ】
 {
@@ -1632,13 +2113,14 @@ function startAutoNightCountdown(sec) {
 }
 
 // ============================================================
-// 夜フェーズ（対面GM・音声自動進行＋COM自動行動）
+// 夜フェーズ（定型文は自動キャッシュでAPI消費ゼロ）
 // ============================================================
 function sleep(ms, token) {
   return new Promise(resolve => setTimeout(() => resolve(token === G.phaseToken), ms));
 }
 
 async function startNightPhase() {
+  ensureAudioContext();
   const token = ++G.phaseToken;
   G.judging = false;
   clearTimers();
@@ -1823,7 +2305,7 @@ async function runNightJudgement(token) {
    - 生存している「人狼(werewolf)」が 0人 → 市民陣営勝利 (gameOver: true, winner: "villagers")
    - 生存している「人狼(werewolf)」の数 >= 生存している「人間側(villager, seer, knight, madman の合計)」の数 → 人狼陣営勝利 (gameOver: true, winner: "werewolves")
    - それ以外 → ゲーム続行 (gameOver: false, winner: null)
-5. narrationは「朝になりました。全員、目を開けてください。」から始め、犠牲者の有無と（ゲーム終了時は勝敗宣言、続行時は議論開始の促し）を臨場感たっぷりの日本語（80〜160文字）で書いてください。役職のネタバレは厳禁です。
+5. narrationは「朝になりました。全員、目を開けてください。」から始め、犠牲者の有無と（ゲーム終了時は勝敗宣言、続行時は議論開始の促し）を臨場感たっぷりの日本語（70〜140文字）で書いてください。役職のネタバレは厳禁です。
 
 【出力JSONスキーマ】
 {
@@ -2102,10 +2584,12 @@ $('btn-voice-toggle').addEventListener('click', () => {
   if (!G.voiceEnabled) stopSpeech();
 });
 $('btn-replay-voice').addEventListener('click', () => {
+  ensureAudioContext();
   if (G.lastSpokenText) speak(G.lastSpokenText);
 });
 $('btn-test-voice').addEventListener('click', () => {
-  speak('音声テストです。人狼の人は目を開けてください。そして、誰を襲うか決めてください。');
+  ensureAudioContext();
+  speak('人狼の人は目を開けてください。そして、誰を襲うか決めてください。');
 });
 $('btn-copy-url').addEventListener('click', async () => {
   if (!G.joinUrl) return;
@@ -2122,6 +2606,7 @@ $('btn-open-tab').addEventListener('click', () => {
 });
 
 initPeer();
+updateTtsCacheCount();
 renderAll();
 </script>
 </body>
