@@ -39,12 +39,31 @@
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 8px 12px;
+    padding: 8px 10px;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
   }
   .topbar-right {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .face-mini-btn {
+    width: auto;
+    padding: 4px 8px;
+    font-size: 11px;
+    border-radius: 999px;
+    background: #1d3550;
+    border: 1px solid var(--info);
+    color: #d6ecff;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
   }
   .wake-pill {
     width: auto;
@@ -60,9 +79,28 @@
     border-color: var(--ok);
     color: #9ff0b8;
   }
-  .status-dot { font-size: 12px; color: var(--muted); }
+  .status-dot { font-size: 11px; color: var(--muted); white-space: nowrap; }
   .status-dot.ok { color: var(--ok); }
   .status-dot.err { color: var(--danger); }
+
+  .avatar {
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #141726;
+    border: 1.5px solid #4a5278;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    color: #c8d0ee;
+    overflow: hidden;
+  }
+  .avatar-lg { width: 64px; height: 64px; font-size: 26px; border-width: 2px; border-color: var(--accent); }
+  .avatar-md { width: 42px; height: 42px; font-size: 16px; }
+  .avatar-sm { width: 32px; height: 32px; font-size: 13px; }
+  .avatar-xs { width: 22px; height: 22px; font-size: 11px; border-width: 1px; }
+  .dead .avatar { filter: grayscale(1); opacity: 0.7; }
 
   .card {
     background: var(--panel);
@@ -78,6 +116,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
   }
   input[type="text"] {
     width: 100%;
@@ -106,11 +145,81 @@
   .btn-primary { background: var(--accent); color: #16161e; border-color: var(--accent); }
   .btn-danger { background: #6b222a; color: #ffe0e0; border-color: var(--danger); }
   .btn-ok { background: #1e5c3a; color: #d9ffea; border-color: var(--ok); }
+  .btn-info { background: #1d3a5c; color: #d6ebff; border-color: var(--info); }
   .btn-xs {
     width: auto;
     padding: 4px 9px;
     font-size: 11px;
     border-radius: 6px;
+  }
+  .sup-toggle {
+    width: auto;
+    padding: 4px 9px;
+    font-size: 11px;
+    border-radius: 999px;
+    background: #23273b;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .sup-toggle.on {
+    background: #1f422b;
+    border-color: var(--ok);
+    color: #b8ffce;
+  }
+
+  .join-face-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #141624;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .join-face-meta {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .support-check-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: #172420;
+    border: 1px solid #2e5942;
+    border-radius: 12px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+    cursor: pointer;
+  }
+  .support-check-box input {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--ok);
+    flex-shrink: 0;
+  }
+  .support-check-title {
+    font-size: 14px;
+    font-weight: bold;
+    color: #b8ffce;
+  }
+  .support-check-desc {
+    font-size: 11px;
+    color: #a9c7b6;
+    margin-top: 2px;
+    line-height: 1.45;
+  }
+  .ai-toast {
+    background: #1a2d42;
+    border: 1px solid var(--info);
+    color: #d6ecff;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    margin-bottom: 8px;
   }
 
   .role-toggle {
@@ -156,11 +265,15 @@
     margin-bottom: 12px;
   }
   .target-btn {
-    padding: 14px 10px;
-    font-size: 15px;
+    padding: 10px 8px;
+    font-size: 14px;
     background: var(--panel2);
     border: 2px solid var(--border);
-    border-radius: 10px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
     text-align: center;
   }
   .target-btn.selected {
@@ -168,8 +281,25 @@
     background: #362e1e;
     color: var(--accent);
   }
+  .target-btn.selected .avatar { border-color: var(--accent); }
 
-  /* 推理メモタイル */
+  .lobby-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .lobby-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px 4px 5px;
+    font-size: 13px;
+  }
+
   .memo-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -179,12 +309,12 @@
     background: var(--panel2);
     border: 1.5px solid var(--border);
     border-radius: 10px;
-    padding: 10px;
+    padding: 9px;
     text-align: left;
     cursor: pointer;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
     width: 100%;
   }
   .memo-tile.dead {
@@ -193,12 +323,29 @@
   }
   .memo-tile-head {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 4px;
+    gap: 7px;
     font-size: 13px;
     font-weight: bold;
     color: var(--text);
+  }
+  .memo-tile-namewrap {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .memo-tile-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .memo-badge-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
   }
   .memo-badge {
     display: inline-flex;
@@ -211,6 +358,14 @@
     width: fit-content;
     background: #181b2a;
     color: var(--muted);
+  }
+  .ai-tag {
+    font-size: 9px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: #1c3654;
+    color: #9ecbff;
+    font-weight: bold;
   }
   .memo-note {
     font-size: 11px;
@@ -235,7 +390,6 @@
   .memo-tile.g-villager .memo-badge,
   .memo-tile.g-white .memo-badge { background: #1f4f35; color: #a9f5c8; }
 
-  /* 仮説選択モーダル */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -264,6 +418,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
   }
   .guess-grid {
     display: grid;
@@ -282,7 +437,6 @@
     color: var(--accent);
   }
 
-  /* 専用：投票結果確認画面（フルスクリーン切替） */
   #vote-confirm-screen {
     position: fixed;
     inset: 0;
@@ -302,23 +456,17 @@
     gap: 12px;
     flex: 1;
   }
-  .vc-header {
-    text-align: center;
-    padding: 6px 0 2px;
-  }
-  .vc-header h1 {
-    font-size: 18px;
-    color: var(--accent);
-  }
-  .vc-header p {
-    font-size: 12px;
-    color: var(--muted);
-    margin-top: 4px;
-  }
+  .vc-header { text-align: center; padding: 6px 0 2px; }
+  .vc-header h1 { font-size: 18px; color: var(--accent); }
+  .vc-header p { font-size: 12px; color: var(--muted); margin-top: 4px; }
   .vc-outcome {
     border-radius: 14px;
     padding: 14px 16px;
     text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
   }
   .vc-outcome.executed {
     background: linear-gradient(135deg, #4b1820 0%, #2a1118 100%);
@@ -328,29 +476,11 @@
     background: linear-gradient(135deg, #1f253d 0%, #151828 100%);
     border: 2px solid #566399;
   }
-  .vc-outcome-label {
-    font-size: 12px;
-    color: #ffbbbb;
-    letter-spacing: 0.05em;
-  }
+  .vc-outcome-label { font-size: 12px; color: #ffbbbb; letter-spacing: 0.05em; }
   .vc-outcome.none .vc-outcome-label { color: var(--muted); }
-  .vc-outcome-name {
-    font-size: 24px;
-    font-weight: bold;
-    color: #ffffff;
-    margin-top: 4px;
-  }
-  .vc-outcome-note {
-    font-size: 12px;
-    color: #ffd9a8;
-    margin-top: 6px;
-    line-height: 1.45;
-  }
-  .vc-tabs {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
+  .vc-outcome-name { font-size: 22px; font-weight: bold; color: #ffffff; }
+  .vc-outcome-note { font-size: 12px; color: #ffd9a8; line-height: 1.45; }
+  .vc-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .vc-tab {
     padding: 9px 8px;
     font-size: 12px;
@@ -364,11 +494,7 @@
     border-color: var(--accent);
     color: var(--accent);
   }
-  .vc-group-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
+  .vc-group-list { display: flex; flex-direction: column; gap: 10px; }
   .vc-target-card {
     background: var(--panel);
     border: 1.5px solid var(--border);
@@ -378,24 +504,9 @@
     flex-direction: column;
     gap: 8px;
   }
-  .vc-target-card.is-executed {
-    border-color: var(--danger);
-    background: #24141a;
-  }
-  .vc-target-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-  }
-  .vc-target-name {
-    font-size: 16px;
-    font-weight: bold;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
+  .vc-target-card.is-executed { border-color: var(--danger); background: #24141a; }
+  .vc-target-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .vc-target-name { font-size: 16px; font-weight: bold; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .vc-exec-badge {
     font-size: 11px;
     padding: 2px 7px;
@@ -413,39 +524,17 @@
     color: var(--accent);
     white-space: nowrap;
   }
-  .vc-target-card.is-executed .vc-count-pill {
-    background: #611f28;
-    color: #ffb8b8;
-  }
-  .vc-bar-track {
-    width: 100%;
-    height: 7px;
-    background: #121420;
-    border-radius: 999px;
-    overflow: hidden;
-  }
-  .vc-bar-fill {
-    height: 100%;
-    background: var(--info);
-    border-radius: 999px;
-  }
-  .vc-target-card.is-executed .vc-bar-fill {
-    background: var(--danger);
-  }
-  .vc-voters-label {
-    font-size: 11px;
-    color: var(--muted);
-  }
-  .vc-voter-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
+  .vc-target-card.is-executed .vc-count-pill { background: #611f28; color: #ffb8b8; }
+  .vc-bar-track { width: 100%; height: 7px; background: #121420; border-radius: 999px; overflow: hidden; }
+  .vc-bar-fill { height: 100%; background: var(--info); border-radius: 999px; }
+  .vc-target-card.is-executed .vc-bar-fill { background: var(--danger); }
+  .vc-voters-label { font-size: 11px; color: var(--muted); }
+  .vc-voter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .vc-chip {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 5px 10px;
+    gap: 5px;
+    padding: 4px 10px 4px 5px;
     border-radius: 999px;
     font-size: 13px;
     font-weight: bold;
@@ -453,11 +542,7 @@
     border: 1px solid #3c4469;
     color: var(--text);
   }
-  .vc-chip.me {
-    background: #3a301a;
-    border-color: var(--accent);
-    color: var(--accent);
-  }
+  .vc-chip.me { background: #3a301a; border-color: var(--accent); color: var(--accent); }
   .vc-pair-card {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -469,26 +554,23 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 9px 4px;
+    padding: 8px 4px;
     border-bottom: 1px solid #262a42;
-    font-size: 14px;
+    font-size: 13px;
   }
   .vc-pair-row:last-child { border-bottom: none; }
-  .vc-pair-arrow {
-    color: var(--muted);
-    font-size: 12px;
-    flex-shrink: 0;
-  }
+  .vc-pair-person { display: inline-flex; align-items: center; gap: 6px; }
+  .vc-pair-arrow { color: var(--muted); font-size: 11px; flex-shrink: 0; }
   .vc-pair-target {
     font-weight: bold;
-    padding: 3px 9px;
-    border-radius: 6px;
+    padding: 3px 8px 3px 5px;
+    border-radius: 999px;
     background: #232840;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
-  .vc-pair-target.exec {
-    background: #5c1e26;
-    color: #ffb8b8;
-  }
+  .vc-pair-target.exec { background: #5c1e26; color: #ffb8b8; }
   .vc-footer {
     position: sticky;
     bottom: 0;
@@ -513,9 +595,11 @@
   .vote-row {
     display: flex;
     justify-content: space-between;
-    padding: 6px 6px;
+    align-items: center;
+    padding: 6px 4px;
     border-bottom: 1px solid #23273d;
     font-size: 13px;
+    gap: 6px;
   }
   .vote-row:last-child { border-bottom: none; }
   .dead-banner {
@@ -552,28 +636,45 @@
 </style>
 </head>
 <body>
+  <input type="file" id="face-input" accept="image/*" capture="user" style="display:none">
+
   <div class="topbar">
-    <div><strong id="me-name">未参加</strong></div>
+    <div class="topbar-left">
+      <span id="top-my-avatar"></span>
+      <strong id="me-name" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">未参加</strong>
+    </div>
     <div class="topbar-right">
-      <button id="btn-wakelock" type="button" class="wake-pill">💡 点灯待機</button>
-      <div id="conn-status" class="status-dot">接続中...</div>
+      <button id="btn-face-top" type="button" class="face-mini-btn">📷 顔写真</button>
+      <button id="btn-wakelock" type="button" class="wake-pill">💡 点灯</button>
+      <div id="conn-status" class="status-dot">接続中</div>
     </div>
   </div>
 
-  <!-- 参加画面 -->
   <div id="join-card" class="card">
     <h2>🐺 ゲームに参加する</h2>
-    <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">投票時に表示されるニックネームを入力してください。</p>
+    <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">投票時に表示されるニックネームと顔写真（任意）を設定してください。</p>
+    <div class="join-face-box">
+      <div id="join-face-preview"></div>
+      <div class="join-face-meta">
+        <div style="font-size:12px; color:var(--muted);">顔写真を登録すると、全員のスマホに自分の顔が表示されます</div>
+        <button id="btn-face-join" type="button" class="btn-info" style="padding:9px; font-size:13px;">📷 顔写真を撮る / 選ぶ</button>
+      </div>
+    </div>
+    <label class="support-check-box">
+      <input id="chk-join-support" type="checkbox">
+      <div>
+        <div class="support-check-title">🔰 初心者サポートをONにする</div>
+        <div class="support-check-desc">議論や投票の流れをもとに、AIが推測した仮役職とヒントを下の推理メモへ自動反映します（自分で書き換えたメモは上書きされません）。</div>
+      </div>
+    </label>
     <input id="input-name" type="text" maxlength="14" placeholder="ニックネーム（例：たろう）">
     <button id="btn-join" class="btn-primary">参加する</button>
     <div id="join-err" style="font-size:12px; color:var(--danger); margin-top:8px;"></div>
   </div>
 
-  <!-- メイン画面 -->
   <div id="game-area" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
     <div id="dead-banner" class="dead-banner hidden">💀 あなたは村から脱落しました（観戦モード）</div>
 
-    <!-- 1. 役職カード（タップで開閉） -->
     <div id="role-section" class="hidden">
       <div id="role-card" class="role-toggle">
         <div id="role-hidden-view">
@@ -595,39 +696,37 @@
       <button id="btn-confirm-role" class="btn-ok hidden" style="margin-top:10px;">役職を確認しました</button>
     </div>
 
-    <!-- 2. 現在フェーズのアクションエリア -->
     <div id="action-card" class="card">
       <h2 id="phase-title">待機中</h2>
       <div id="narration-box" class="narration-mini" style="margin-bottom:12px;">ホストの開始を待っています...</div>
       <div id="action-body"></div>
     </div>
 
-    <!-- 3. 推理メモ（仮説タイル） -->
     <div id="memo-card" class="card hidden">
       <h2>
-        <span>📝 推理メモ（タップで仮役職を選択）</span>
-        <button id="btn-clear-memo" type="button" class="btn-xs">全クリア</button>
+        <span>📝 推理メモ</span>
+        <span style="display:inline-flex; gap:6px; align-items:center;">
+          <button id="btn-toggle-support" type="button" class="sup-toggle">🔰 サポート: OFF</button>
+          <button id="btn-clear-memo" type="button" class="btn-xs">全クリア</button>
+        </span>
       </h2>
+      <div id="ai-memo-toast" class="ai-toast hidden"></div>
       <div id="memo-grid" class="memo-grid"></div>
     </div>
 
-    <!-- 4. 投票結果の履歴（1日目〜最新） -->
     <div id="vote-reveal-card" class="card hidden">
       <h2>🗳️ 投票結果の履歴</h2>
       <div id="vote-reveal-body"></div>
     </div>
 
-    <!-- 5. ゲーム終了・全員の役職一覧 -->
     <div id="gameover-card" class="card hidden">
       <h2 id="winner-title">決着！</h2>
       <div id="all-roles-body"></div>
     </div>
 
-    <!-- 再接続ボタン -->
     <button id="btn-reconnect" class="hidden" style="margin-top:4px;">🔄 ホストに再接続</button>
   </div>
 
-  <!-- 専用：投票結果確認画面（投票後に自動切替） -->
   <div id="vote-confirm-screen" class="hidden">
     <div class="vc-inner">
       <div class="vc-header">
@@ -646,11 +745,10 @@
     </div>
   </div>
 
-  <!-- 仮役職選択モーダル -->
   <div id="memo-modal" class="modal-backdrop hidden">
     <div class="modal-sheet">
       <div class="modal-title">
-        <span id="memo-modal-name">プレイヤーの仮説</span>
+        <span id="memo-modal-name" style="display:inline-flex; align-items:center; gap:8px;">プレイヤーの仮説</span>
         <button id="btn-memo-close" type="button" class="btn-xs">閉じる</button>
       </div>
       <div id="memo-guess-grid" class="guess-grid"></div>
@@ -684,11 +782,14 @@ let peer = null;
 let conn = null;
 let myPlayerId = sessionStorage.getItem('werewolf_player_id') || '';
 let myName = sessionStorage.getItem('werewolf_player_name') || '';
+let myFaceData = sessionStorage.getItem('werewolf_player_face') || null;
+let mySupportEnabled = sessionStorage.getItem('werewolf_player_support') === '1';
+const faceCache = {};
+
 let roleVisible = false;
 let selectedTargetId = null;
 let lastState = null;
 
-// 推理メモ
 let memoGameId = sessionStorage.getItem('werewolf_memo_game_id') || '';
 let playerMemos = {};
 try {
@@ -696,42 +797,143 @@ try {
 } catch (e) { playerMemos = {}; }
 let editingMemoPlayerId = null;
 
-// 投票確認画面の状態管理
 let confirmedVoteDay = parseInt(sessionStorage.getItem('werewolf_confirmed_vote_day') || '0', 10) || 0;
-let activeVoteModalRecord = null; // 現在表示中の投票記録オブジェクト
-let vcTabMode = 'group'; // 'group' | 'pairs'
+let activeVoteModalRecord = null;
+let vcTabMode = 'group';
 
 if (myName) $('input-name').value = myName;
+$('chk-join-support').checked = mySupportEnabled;
+
+function isValidFaceData(data) {
+  return typeof data === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(data) && data.length < 60000;
+}
+if (!isValidFaceData(myFaceData)) myFaceData = null;
 
 function saveMemos() {
   try {
     sessionStorage.setItem('werewolf_memo_game_id', memoGameId || '');
     sessionStorage.setItem('werewolf_player_memos', JSON.stringify(playerMemos));
     sessionStorage.setItem('werewolf_confirmed_vote_day', String(confirmedVoteDay));
+    sessionStorage.setItem('werewolf_player_support', mySupportEnabled ? '1' : '0');
   } catch (e) {}
 }
 
-// ============================================================
-// 画面常時点灯（Screen Wake Lock API）
-// ============================================================
+function updateSupportButtonUI() {
+  const btn = $('btn-toggle-support');
+  btn.textContent = mySupportEnabled ? '🔰 サポート: ON' : '🔰 サポート: OFF';
+  btn.classList.toggle('on', mySupportEnabled);
+}
+updateSupportButtonUI();
+
+$('chk-join-support').addEventListener('change', () => {
+  mySupportEnabled = $('chk-join-support').checked;
+  saveMemos();
+  updateSupportButtonUI();
+});
+
+$('btn-toggle-support').addEventListener('click', () => {
+  mySupportEnabled = !mySupportEnabled;
+  $('chk-join-support').checked = mySupportEnabled;
+  saveMemos();
+  updateSupportButtonUI();
+  sendMsg({ type: 'set_support', enabled: mySupportEnabled });
+});
+
+function avatarHtml(playerId, name, sizeCls = 'avatar-sm', isComHint = false) {
+  let src = (playerId && faceCache[playerId]) || null;
+  if (!src && playerId && playerId === myPlayerId && myFaceData) src = myFaceData;
+  if (src && isValidFaceData(src)) {
+    return `<img class="avatar ${sizeCls}" src="${src}" alt="">`;
+  }
+  const pInfo = lastState?.players?.find(x => x.id === playerId);
+  const isCom = isComHint || !!pInfo?.isCom || String(playerId || '').startsWith('com_');
+  const ch = isCom ? '🤖' : (name ? Array.from(String(name))[0] : '?');
+  return `<span class="avatar ${sizeCls}">${esc(ch)}</span>`;
+}
+
+function updateMyFacePreviews() {
+  const joinPrev = $('join-face-preview');
+  const topAvatar = $('top-my-avatar');
+  if (myFaceData) {
+    joinPrev.innerHTML = `<img class="avatar avatar-lg" src="${myFaceData}" alt="">`;
+    topAvatar.innerHTML = `<img class="avatar avatar-xs" src="${myFaceData}" alt="">`;
+    $('btn-face-join').textContent = '📷 顔写真を撮り直す';
+    $('btn-face-top').textContent = '📷 差替';
+  } else {
+    const ch = myName ? Array.from(myName)[0] : '📷';
+    joinPrev.innerHTML = `<span class="avatar avatar-lg">${esc(ch)}</span>`;
+    topAvatar.innerHTML = myName ? `<span class="avatar avatar-xs">${esc(ch)}</span>` : '';
+    $('btn-face-join').textContent = '📷 顔写真を撮る / 選ぶ';
+    $('btn-face-top').textContent = '📷 顔写真';
+  }
+}
+
+const faceInput = $('face-input');
+$('btn-face-join').addEventListener('click', () => faceInput.click());
+$('btn-face-top').addEventListener('click', () => faceInput.click());
+
+faceInput.addEventListener('change', () => {
+  const file = faceInput.files && faceInput.files[0];
+  faceInput.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 96;
+      const cv = document.createElement('canvas');
+      cv.width = size;
+      cv.height = size;
+      const c = cv.getContext('2d');
+      const side = Math.min(img.width, img.height);
+      const sx = (img.width - side) / 2;
+      const sy = (img.height - side) / 2;
+      c.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+      myFaceData = cv.toDataURL('image/jpeg', 0.72);
+      try { sessionStorage.setItem('werewolf_player_face', myFaceData); } catch (e) {}
+      if (myPlayerId) faceCache[myPlayerId] = myFaceData;
+      updateMyFacePreviews();
+      sendFace();
+      refreshAllViews();
+    };
+    img.onerror = () => {
+      $('join-err').textContent = '画像の読み込みに失敗しました。別の写真でお試しください。';
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+function sendFace() {
+  if (conn && conn.open && myPlayerId && myFaceData) {
+    sendMsg({ type: 'face', data: myFaceData });
+  }
+}
+
+function refreshAllViews() {
+  updateMyFacePreviews();
+  if (lastState) renderState(lastState);
+  if (activeVoteModalRecord) renderVoteConfirmScreen();
+}
+
 let wakeLock = null;
 let wantWakeLock = true;
 
 function updateWakeLockUI() {
   const btn = $('btn-wakelock');
   if (!('wakeLock' in navigator)) {
-    btn.textContent = '💡 常時点灯非対応';
+    btn.textContent = '💡 非対応';
     btn.classList.remove('on');
     return;
   }
   if (wakeLock && !wakeLock.released) {
-    btn.textContent = '💡 常時点灯: ON';
+    btn.textContent = '💡 点灯ON';
     btn.classList.add('on');
   } else if (wantWakeLock) {
-    btn.textContent = '💡 タップで点灯ON';
+    btn.textContent = '💡 点灯待機';
     btn.classList.remove('on');
   } else {
-    btn.textContent = '💡 常時点灯: OFF';
+    btn.textContent = '💡 点灯OFF';
     btn.classList.remove('on');
   }
 }
@@ -770,20 +972,13 @@ $('btn-wakelock').addEventListener('click', () => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && wantWakeLock) {
-    requestWakeLock();
-  }
+  if (document.visibilityState === 'visible' && wantWakeLock) requestWakeLock();
 });
 document.addEventListener('pointerdown', () => {
-  if (wantWakeLock && (!wakeLock || wakeLock.released)) {
-    requestWakeLock();
-  }
+  if (wantWakeLock && (!wakeLock || wakeLock.released)) requestWakeLock();
 }, { passive: true });
 requestWakeLock();
 
-// ============================================================
-// 投票結果確認画面（自動切替＆直感表示）
-// ============================================================
 function openVoteConfirmScreen(record) {
   if (!record) return;
   activeVoteModalRecord = record;
@@ -812,6 +1007,7 @@ function renderVoteConfirmScreen() {
     outEl.className = 'vc-outcome executed';
     outEl.innerHTML = `
       <div class="vc-outcome-label">⚖️ 村から追放された人物</div>
+      ${avatarHtml(vr.executedId, vr.executedName, 'avatar-lg')}
       <div class="vc-outcome-name">${esc(vr.executedName)} さん</div>
       ${vr.tieBreakNote ? `<div class="vc-outcome-note">※${esc(vr.tieBreakNote)}</div>` : ''}
     `;
@@ -832,16 +1028,11 @@ function renderVoteConfirmScreen() {
   const totalVotes = pairs.length;
 
   if (vcTabMode === 'group') {
-    // 投票先ごとに投票者をグルーピング
     const map = new Map();
     for (const p of pairs) {
       const key = p.targetId || p.targetName;
       if (!map.has(key)) {
-        map.set(key, {
-          targetId: p.targetId,
-          targetName: p.targetName,
-          voters: [],
-        });
+        map.set(key, { targetId: p.targetId, targetName: p.targetName, voters: [] });
       }
       map.get(key).voters.push({ id: p.voterId, name: p.voterName });
     }
@@ -862,12 +1053,13 @@ function renderVoteConfirmScreen() {
       const pct = totalVotes > 0 ? Math.round((g.voters.length / totalVotes) * 100) : 0;
       const chips = g.voters.map(v => {
         const isMe = v.id === myPlayerId;
-        return `<span class="vc-chip${isMe ? ' me' : ''}">${esc(v.name)}${isMe ? ' (自分)' : ''}</span>`;
+        return `<span class="vc-chip${isMe ? ' me' : ''}">${avatarHtml(v.id, v.name, 'avatar-xs')}<span>${esc(v.name)}${isMe ? '(自分)' : ''}</span></span>`;
       }).join('');
       return `
         <div class="vc-target-card${isExec ? ' is-executed' : ''}">
           <div class="vc-target-top">
             <div class="vc-target-name">
+              ${avatarHtml(g.targetId, g.targetName, 'avatar-sm')}
               <span>${esc(g.targetName)}</span>
               ${isExec ? '<span class="vc-exec-badge">追放</span>' : ''}
             </div>
@@ -880,7 +1072,6 @@ function renderVoteConfirmScreen() {
       `;
     }).join('')}</div>`;
   } else {
-    // 投票者別（A ➡ B）
     content.innerHTML = `
       <div class="vc-pair-card">
         ${pairs.map(p => {
@@ -888,9 +1079,15 @@ function renderVoteConfirmScreen() {
           const isExec = vr.executedId && p.targetId === vr.executedId;
           return `
             <div class="vc-pair-row">
-              <span style="${isMe ? 'color:var(--accent); font-weight:bold;' : ''}">${esc(p.voterName)}${isMe ? ' (自分)' : ''}</span>
-              <span class="vc-pair-arrow">投票 ➡</span>
-              <span class="vc-pair-target${isExec ? ' exec' : ''}">${esc(p.targetName)}${isExec ? '（追放）' : ''}</span>
+              <span class="vc-pair-person" style="${isMe ? 'color:var(--accent); font-weight:bold;' : ''}">
+                ${avatarHtml(p.voterId, p.voterName, 'avatar-xs')}
+                <span>${esc(p.voterName)}${isMe ? '(自分)' : ''}</span>
+              </span>
+              <span class="vc-pair-arrow">➡</span>
+              <span class="vc-pair-target${isExec ? ' exec' : ''}">
+                ${avatarHtml(p.targetId, p.targetName, 'avatar-xs')}
+                <span>${esc(p.targetName)}${isExec ? '（追放）' : ''}</span>
+              </span>
             </div>
           `;
         }).join('')}
@@ -899,19 +1096,10 @@ function renderVoteConfirmScreen() {
   }
 }
 
-$('vc-tab-group').addEventListener('click', () => {
-  vcTabMode = 'group';
-  renderVoteConfirmScreen();
-});
-$('vc-tab-pairs').addEventListener('click', () => {
-  vcTabMode = 'pairs';
-  renderVoteConfirmScreen();
-});
+$('vc-tab-group').addEventListener('click', () => { vcTabMode = 'group'; renderVoteConfirmScreen(); });
+$('vc-tab-pairs').addEventListener('click', () => { vcTabMode = 'pairs'; renderVoteConfirmScreen(); });
 $('btn-vc-confirm').addEventListener('click', closeVoteConfirmScreen);
 
-// ============================================================
-// PeerJS 接続管理
-// ============================================================
 function setStatus(text, cls) {
   const el = $('conn-status');
   el.textContent = text;
@@ -926,39 +1114,54 @@ function sendMsg(obj) {
 
 function connectHost() {
   if (!hostId) {
-    setStatus('QRコードから開いてください', 'err');
+    setStatus('QRエラー', 'err');
     $('join-err').textContent = 'URLにホストID(?host=...)が含まれていません。';
     $('btn-join').disabled = true;
     return;
   }
   if (peer) { try { peer.destroy(); } catch (e) {} }
-  setStatus('ホストへ接続中...', '');
+  setStatus('接続中...', '');
   peer = new Peer();
 
   peer.on('open', () => {
     conn = peer.connect(hostId, { reliable: true });
     conn.on('open', () => {
-      setStatus('接続済み', 'ok');
+      setStatus('接続済', 'ok');
       $('btn-reconnect').classList.add('hidden');
       if (myPlayerId && myName) {
-        sendMsg({ type: 'join', playerId: myPlayerId, name: myName });
+        sendMsg({
+          type: 'join',
+          playerId: myPlayerId,
+          name: myName,
+          face: myFaceData,
+          supportEnabled: mySupportEnabled,
+        });
       }
     });
     conn.on('data', onHostMessage);
     conn.on('close', () => {
-      setStatus('切断されました', 'err');
+      setStatus('切断', 'err');
       $('btn-reconnect').classList.remove('hidden');
     });
     conn.on('error', () => {
-      setStatus('通信エラー', 'err');
+      setStatus('エラー', 'err');
       $('btn-reconnect').classList.remove('hidden');
     });
   });
 
-  peer.on('error', err => {
-    setStatus('接続失敗: ' + (err.type || ''), 'err');
+  peer.on('error', () => {
+    setStatus('接続失敗', 'err');
     $('btn-reconnect').classList.remove('hidden');
   });
+}
+
+let toastTimer = null;
+function showAiMemoToast(text) {
+  const el = $('ai-memo-toast');
+  el.textContent = text;
+  el.classList.remove('hidden');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 6000);
 }
 
 function onHostMessage(msg) {
@@ -972,10 +1175,52 @@ function onHostMessage(msg) {
     myName = msg.name;
     sessionStorage.setItem('werewolf_player_id', myPlayerId);
     sessionStorage.setItem('werewolf_player_name', myName);
+    if (myFaceData) faceCache[myPlayerId] = myFaceData;
     $('me-name').textContent = myName;
     $('join-card').classList.add('hidden');
     $('game-area').classList.remove('hidden');
+    updateMyFacePreviews();
+    sendFace();
     requestWakeLock();
+    return;
+  }
+  if (msg.type === 'faces_sync' && msg.faces && typeof msg.faces === 'object') {
+    for (const [pid, data] of Object.entries(msg.faces)) {
+      if (isValidFaceData(data)) faceCache[pid] = data;
+    }
+    if (myPlayerId && myFaceData && !faceCache[myPlayerId]) {
+      faceCache[myPlayerId] = myFaceData;
+    }
+    refreshAllViews();
+    return;
+  }
+  if (msg.type === 'face_update') {
+    if (msg.playerId && isValidFaceData(msg.data)) {
+      faceCache[msg.playerId] = msg.data;
+      refreshAllViews();
+    }
+    return;
+  }
+  if (msg.type === 'ai_memo_update' && Array.isArray(msg.memos)) {
+    if (!mySupportEnabled) return;
+    if (msg.gameId && memoGameId && msg.gameId !== memoGameId) return;
+    let updatedCount = 0;
+    for (const item of msg.memos) {
+      if (!item || !item.playerId || item.playerId === myPlayerId) continue;
+      const existing = playerMemos[item.playerId];
+      if (existing && existing.source === 'manual') continue;
+      playerMemos[item.playerId] = {
+        guess: item.guess || '',
+        note: item.note || '',
+        source: 'ai',
+      };
+      updatedCount++;
+    }
+    if (updatedCount > 0) {
+      saveMemos();
+      if (lastState) renderMemoGrid(lastState);
+      showAiMemoToast(`🤖 サポートAIが${updatedCount}人分の推理メモを更新しました（手動変更したメモは保護されています）`);
+    }
     return;
   }
   if (msg.type === 'state') {
@@ -991,6 +1236,11 @@ function onHostMessage(msg) {
       activeVoteModalRecord = null;
       $('vote-confirm-screen').classList.add('hidden');
     }
+    if (typeof msg.me?.supportEnabled === 'boolean') {
+      mySupportEnabled = msg.me.supportEnabled;
+      $('chk-join-support').checked = mySupportEnabled;
+      updateSupportButtonUI();
+    }
 
     const prevPhase = lastState?.phase;
     const prevNightAction = lastState?.nightPrompt?.action;
@@ -1000,14 +1250,12 @@ function onHostMessage(msg) {
     lastState = msg;
     renderState(msg);
 
-    // 夜フェーズで自分の行動ターンが来たら確認画面を自動で閉じて操作可能にする
     const hasActiveNightTurn = msg.phase === 'NIGHT' && msg.nightPrompt && msg.nightPrompt.action !== 'done';
     if (hasActiveNightTurn) {
       if (activeVoteModalRecord) closeVoteConfirmScreen();
       return;
     }
 
-    // 新しい投票結果が確定したら、未確認なら自動で投票結果確認画面へ切替
     const latestVote = Array.isArray(msg.voteHistory) && msg.voteHistory.length > 0 ? msg.voteHistory[0] : null;
     if (latestVote && latestVote.day > confirmedVoteDay && !activeVoteModalRecord) {
       openVoteConfirmScreen(latestVote);
@@ -1024,7 +1272,16 @@ $('btn-join').addEventListener('click', () => {
   }
   $('join-err').textContent = '';
   myName = name;
-  sendMsg({ type: 'join', playerId: myPlayerId, name });
+  mySupportEnabled = $('chk-join-support').checked;
+  saveMemos();
+  updateSupportButtonUI();
+  sendMsg({
+    type: 'join',
+    playerId: myPlayerId,
+    name,
+    face: myFaceData,
+    supportEnabled: mySupportEnabled,
+  });
 });
 
 $('btn-reconnect').addEventListener('click', () => {
@@ -1045,13 +1302,10 @@ $('btn-confirm-role').addEventListener('click', () => {
   sendMsg({ type: 'confirm_role' });
 });
 
-// ============================================================
-// 推理メモ（仮説タイル）操作
-// ============================================================
 function openMemoModal(player) {
   editingMemoPlayerId = player.id;
-  $('memo-modal-name').textContent = `${player.name} の仮役職・メモ`;
-  const current = playerMemos[player.id] || { guess: '', note: '' };
+  $('memo-modal-name').innerHTML = `${avatarHtml(player.id, player.name, 'avatar-sm', player.isCom)}<span>${esc(player.name)} の仮役職・メモ</span>`;
+  const current = playerMemos[player.id] || { guess: '', note: '', source: 'manual' };
   $('memo-note-input').value = current.note || '';
 
   const grid = $('memo-guess-grid');
@@ -1066,7 +1320,7 @@ function openMemoModal(player) {
       if (!opt.id && !noteText) {
         delete playerMemos[editingMemoPlayerId];
       } else {
-        playerMemos[editingMemoPlayerId] = { guess: opt.id, note: noteText };
+        playerMemos[editingMemoPlayerId] = { guess: opt.id, note: noteText, source: 'manual' };
       }
       saveMemos();
       closeMemoModal();
@@ -1094,7 +1348,7 @@ $('btn-memo-save-note').addEventListener('click', () => {
   if (!current.guess && !noteText) {
     delete playerMemos[editingMemoPlayerId];
   } else {
-    playerMemos[editingMemoPlayerId] = { guess: current.guess, note: noteText };
+    playerMemos[editingMemoPlayerId] = { guess: current.guess, note: noteText, source: 'manual' };
   }
   saveMemos();
   closeMemoModal();
@@ -1120,7 +1374,7 @@ function renderMemoGrid(st) {
   grid.innerHTML = '';
 
   for (const p of st.players) {
-    const m = playerMemos[p.id] || { guess: '', note: '' };
+    const m = playerMemos[p.id] || { guess: '', note: '', source: '' };
     const opt = GUESS_OPTIONS.find(o => o.id === m.guess);
     const isMe = p.id === st.me.id;
 
@@ -1135,12 +1389,19 @@ function renderMemoGrid(st) {
       : (isMe ? '<span style="font-size:10px; color:#e8b84b;">自分</span>' : '');
 
     const guessLabel = (opt && opt.id) ? opt.label : '未設定（タップ）';
+    const aiTag = m.source === 'ai' ? '<span class="ai-tag">🤖AI推測</span>' : '';
     tile.innerHTML = `
       <div class="memo-tile-head">
-        <span>${esc(p.name)}</span>
-        ${statusBadge}
+        ${avatarHtml(p.id, p.name, 'avatar-sm', p.isCom)}
+        <div class="memo-tile-namewrap">
+          <span class="memo-tile-name">${esc(p.name)}</span>
+          ${statusBadge}
+        </div>
       </div>
-      <div class="memo-badge">${esc(guessLabel)}</div>
+      <div class="memo-badge-row">
+        <div class="memo-badge">${esc(guessLabel)}</div>
+        ${aiTag}
+      </div>
       ${m.note ? `<div class="memo-note">${esc(m.note)}</div>` : ''}
     `;
     tile.addEventListener('click', () => openMemoModal(p));
@@ -1148,16 +1409,12 @@ function renderMemoGrid(st) {
   }
 }
 
-// ============================================================
-// 画面描画
-// ============================================================
 function renderState(st) {
   const me = st.me;
   $('me-name').textContent = me.name;
   $('narration-box').textContent = st.narration || '';
   $('dead-banner').classList.toggle('hidden', st.phase === 'LOBBY' || me.alive);
 
-  // 1. 役職カード
   const hasRole = !!(me.role && me.roleInfo);
   $('role-section').classList.toggle('hidden', !hasRole);
   if (hasRole) {
@@ -1194,14 +1451,18 @@ function renderState(st) {
     $('btn-confirm-role').classList.toggle('hidden', !(st.phase === 'ROLE_CHECK' && !me.roleConfirmed));
   }
 
-  // 2. フェーズ別アクションエリア
   const titleEl = $('phase-title');
   const bodyEl = $('action-body');
   bodyEl.innerHTML = '';
 
   if (st.phase === 'LOBBY') {
-    titleEl.textContent = '参加受付中';
-    bodyEl.innerHTML = `<p style="font-size:13px; color:var(--muted);">現在の参加者：${st.players.map(p => esc(p.name)).join('、')}</p>`;
+    titleEl.textContent = `参加受付中（${st.players.length}人）`;
+    bodyEl.innerHTML = `
+      <div style="font-size:12px; color:var(--muted);">現在の参加者（右上の「📷」からいつでも顔写真を変更できます）</div>
+      <div class="lobby-chips">
+        ${st.players.map(p => `<span class="lobby-chip">${avatarHtml(p.id, p.name, 'avatar-xs', p.isCom)}<span>${esc(p.name)}</span></span>`).join('')}
+      </div>
+    `;
   } else if (st.phase === 'ROLE_CHECK') {
     titleEl.textContent = '役職確認';
     bodyEl.innerHTML = me.roleConfirmed
@@ -1216,7 +1477,12 @@ function renderState(st) {
       bodyEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">脱落しているため投票には参加できません。</p>';
     } else if (me.myVote) {
       const votedP = st.players.find(p => p.id === me.myVote);
-      bodyEl.innerHTML = `<p style="font-size:15px; color:var(--ok);">✅ <strong>${esc(votedP ? votedP.name : '')}</strong> さんに投票しました。<br><span style="font-size:12px; color:var(--muted);">全員の投票が終わるまでお待ちください。</span></p>`;
+      bodyEl.innerHTML = `
+        <div style="display:flex; align-items:center; gap:10px; font-size:15px; color:var(--ok);">
+          ${votedP ? avatarHtml(votedP.id, votedP.name, 'avatar-sm', votedP.isCom) : ''}
+          <div>✅ <strong>${esc(votedP ? votedP.name : '')}</strong> さんに投票しました。<br><span style="font-size:12px; color:var(--muted);">全員の投票が終わるまでお待ちください。</span></div>
+        </div>
+      `;
     } else {
       renderTargetSelector(bodyEl, st.aliveTargetsForVote, 'この人に投票する', 'btn-danger', tid => {
         sendMsg({ type: 'vote', targetId: tid });
@@ -1263,7 +1529,8 @@ function renderState(st) {
       const btnCls = np.action === 'attack' ? 'btn-danger' : 'btn-primary';
       const targets = (np.targets || []).map(t => ({
         id: t.id,
-        name: t.name + (np.lastGuardedId === t.id ? ' (前回護衛)' : ''),
+        name: t.name,
+        subLabel: np.lastGuardedId === t.id ? '(前回護衛)' : '',
       }));
       renderTargetSelector(bodyEl, targets, btnLabel, btnCls, tid => {
         sendMsg({ type: 'night_action', action: np.action, targetId: tid });
@@ -1274,10 +1541,8 @@ function renderState(st) {
     bodyEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">お疲れさまでした！下の全員の役職一覧をご覧ください。</p>';
   }
 
-  // 3. 推理メモ（仮説タイル）
   renderMemoGrid(st);
 
-  // 4. 投票結果の履歴（各日から確認画面をいつでも再表示可能）
   const vrCard = $('vote-reveal-card');
   const vrBody = $('vote-reveal-body');
   const hist = Array.isArray(st.voteHistory) ? st.voteHistory : [];
@@ -1302,7 +1567,11 @@ function renderState(st) {
 
       const rows = document.createElement('div');
       rows.innerHTML = vr.pairs.map(p =>
-        `<div class="vote-row"><span>${esc(p.voterName)}</span><span>➡ <strong>${esc(p.targetName)}</strong></span></div>`
+        `<div class="vote-row">
+          <span class="vc-pair-person">${avatarHtml(p.voterId, p.voterName, 'avatar-xs')}<span>${esc(p.voterName)}</span></span>
+          <span style="color:var(--muted);">➡</span>
+          <span class="vc-pair-person">${avatarHtml(p.targetId, p.targetName, 'avatar-xs')}<strong>${esc(p.targetName)}</strong></span>
+        </div>`
       ).join('');
       block.appendChild(rows);
       vrBody.appendChild(block);
@@ -1311,13 +1580,15 @@ function renderState(st) {
     vrCard.classList.add('hidden');
   }
 
-  // 5. ゲーム終了時の全役職公開
   const goCard = $('gameover-card');
   if (st.phase === 'GAME_OVER') {
     goCard.classList.remove('hidden');
     $('winner-title').textContent = st.winner === 'villagers' ? '🏆 市民陣営の勝利！' : '🐺 人狼陣営の勝利！';
     $('all-roles-body').innerHTML = st.players.map(p =>
-      `<div class="vote-row"><span>${esc(p.name)} ${p.alive ? '' : '(脱落)'}</span><strong>${esc(p.roleName || '')}</strong></div>`
+      `<div class="vote-row${!p.alive ? ' dead' : ''}">
+        <span class="vc-pair-person">${avatarHtml(p.id, p.name, 'avatar-xs', p.isCom)}<span>${esc(p.name)} ${p.alive ? '' : '(脱落)'}</span></span>
+        <strong>${esc(p.roleName || '')}</strong>
+      </div>`
     ).join('');
   } else {
     goCard.classList.add('hidden');
@@ -1337,7 +1608,10 @@ function renderTargetSelector(container, targets, submitLabel, submitClass, onSu
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'target-btn' + (selectedTargetId === t.id ? ' selected' : '');
-    b.textContent = t.name;
+    b.innerHTML = `
+      ${avatarHtml(t.id, t.name, 'avatar-md')}
+      <span>${esc(t.name)}${t.subLabel ? `<br><span style="font-size:11px; color:var(--muted);">${esc(t.subLabel)}</span>` : ''}</span>
+    `;
     b.addEventListener('click', () => {
       selectedTargetId = t.id;
       grid.querySelectorAll('.target-btn').forEach(el => el.classList.remove('selected'));
@@ -1357,6 +1631,7 @@ function renderTargetSelector(container, targets, submitLabel, submitClass, onSu
   container.appendChild(submitBtn);
 }
 
+updateMyFacePreviews();
 connectHost();
 </script>
 </body>

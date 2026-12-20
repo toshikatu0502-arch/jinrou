@@ -157,9 +157,26 @@
   .btn-info:hover:not(:disabled) { background: #264c78; }
   .btn-sm { padding: 6px 10px; font-size: 12px; }
 
+  .avatar {
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #141726;
+    border: 1.5px solid #4a5278;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    color: #c8d0ee;
+    overflow: hidden;
+  }
+  .avatar-md { width: 42px; height: 42px; font-size: 16px; }
+  .avatar-xs { width: 22px; height: 22px; font-size: 11px; border-width: 1px; }
+  .dead .avatar { filter: grayscale(1); opacity: 0.7; }
+
   .players-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
     gap: 10px;
   }
   .player-card {
@@ -168,6 +185,9 @@
     border-radius: 10px;
     padding: 10px 12px;
     position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
   .player-card.dead {
     opacity: 0.45;
@@ -176,6 +196,7 @@
   }
   .player-card.disconnected { border-color: #8a6428; }
   .player-card.is-com { border-color: #3a527a; }
+  .player-body { min-width: 0; flex: 1; }
   .player-name {
     font-weight: bold;
     font-size: 15px;
@@ -187,7 +208,7 @@
     font-size: 11px;
     color: var(--muted);
     display: flex;
-    gap: 6px;
+    gap: 4px;
     flex-wrap: wrap;
     align-items: center;
   }
@@ -202,6 +223,7 @@
   .tag-dead { background: #471e22; color: #f29494; }
   .tag-voted { background: #1e3758; color: #8ec5ff; }
   .tag-com { background: #253352; color: #9ec5ff; }
+  .tag-sup { background: #1e4730; color: #9ff5c4; }
   .tag-off { background: #4d3918; color: #f5cd79; }
   .tag-role { background: #362854; color: #d4b8ff; }
   .tag-wolf { background: #5c1e24; color: #ff9c9c; }
@@ -216,8 +238,38 @@
     color: var(--muted);
   }
 
+  .mic-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    background: #131624;
+    border: 1px solid #2e3552;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .mic-status {
+    font-size: 12px;
+    color: var(--muted);
+    flex: 1;
+    min-width: 180px;
+  }
+  .mic-status.rec {
+    color: #ff8e8e;
+    font-weight: bold;
+  }
+  .mic-interim {
+    font-size: 12px;
+    color: #a8c7f0;
+    background: #121524;
+    border: 1px dashed #39456b;
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin-bottom: 8px;
+  }
   .chat-box {
-    max-height: 200px;
+    max-height: 220px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -235,11 +287,18 @@
     font-size: 13px;
     line-height: 1.5;
   }
+  .chat-msg.mic-msg {
+    background: #182924;
+    border-left-color: var(--ok);
+  }
   .chat-msg .who {
     font-size: 11px;
     color: #9ec5ff;
     font-weight: bold;
     margin-bottom: 2px;
+  }
+  .chat-msg.mic-msg .who {
+    color: #96f2be;
   }
 
   .vote-day-block {
@@ -250,7 +309,7 @@
   .vote-day-block:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
   .vote-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 8px;
     margin-top: 6px;
   }
@@ -262,7 +321,14 @@
     font-size: 13px;
     display: flex;
     justify-content: space-between;
-    gap: 8px;
+    align-items: center;
+    gap: 6px;
+  }
+  .vote-person {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
   }
   .log-box {
     max-height: 220px;
@@ -276,7 +342,6 @@
     border: 1px solid var(--border);
   }
   .log-item { margin-bottom: 6px; border-bottom: 1px solid #1e2132; padding-bottom: 4px; }
-  .log-item strong { color: var(--text); }
 
   #qr-wrap {
     background: #ffffff;
@@ -393,9 +458,7 @@
 </header>
 
 <main>
-  <!-- 左メインエリア -->
   <section>
-    <!-- AIナレーション -->
     <div class="card">
       <h2>
         <span>AIホスト（Gemini）アナウンス</span>
@@ -409,7 +472,6 @@
         </div>
       </div>
 
-      <!-- エラー救済エリア -->
       <div id="ai-error-box" class="alert-box hidden">
         <div id="ai-error-msg"></div>
         <div class="btn-row" style="margin-top:8px;">
@@ -418,7 +480,6 @@
         </div>
       </div>
 
-      <!-- 進行コントロール -->
       <div id="control-area" class="timer-bar">
         <div>
           <div style="font-size:11px; color:var(--muted);">タイマー / 進行状況</div>
@@ -427,7 +488,6 @@
         <div id="action-buttons" class="btn-row"></div>
       </div>
 
-      <!-- 夜フェーズ進行モニター -->
       <div id="night-monitor" class="night-banner hidden">
         <div id="night-step-title" class="step-title">夜フェーズ</div>
         <div id="night-step-sub" class="step-sub">全員目を閉じてください...</div>
@@ -437,22 +497,28 @@
       </div>
     </div>
 
-    <!-- COM議論発言エリア -->
-    <div id="discussion-card" class="card hidden">
+    <div id="discussion-card" class="card">
       <h2>
-        <span>💬 COMプレイヤーの議論発言</span>
-        <span style="font-size:11px; color:var(--muted);">※発言内容はCOMの投票判断にも反映されます</span>
+        <span>💬 議論ログ（マイク収音・COM発言）</span>
+        <button id="btn-update-support" type="button" class="btn-ok btn-sm">🔰 サポートメモ更新</button>
       </h2>
+      <div class="mic-bar">
+        <select id="mic-mode" style="width:auto; padding:6px 8px; font-size:12px;">
+          <option value="B" selected>方式B: 録音→Gemini解析（高精度）</option>
+          <option value="A">方式A: リアルタイム文字起こし（無料）</option>
+        </select>
+        <button id="btn-mic-toggle" type="button" class="btn-info btn-sm">🎤 収音開始</button>
+        <span id="mic-status" class="mic-status">待機中</span>
+      </div>
+      <div id="mic-interim" class="mic-interim hidden"></div>
       <div id="chat-box" class="chat-box"></div>
     </div>
 
-    <!-- 投票開示エリア（全日程履歴） -->
     <div id="vote-reveal-card" class="card hidden">
       <h2>🗳️ 投票結果の開示・履歴（各自のスマホにも表示済み）</h2>
       <div id="vote-history-container"></div>
     </div>
 
-    <!-- プレイヤー一覧 -->
     <div class="card">
       <h2>
         <span>参加プレイヤー（<span id="player-count">0</span>人 / 生存 <span id="alive-count">0</span>人）</span>
@@ -464,16 +530,13 @@
       <div id="players-grid" class="players-grid"></div>
     </div>
 
-    <!-- 進行ログ -->
     <div class="card">
       <h2>📜 進行ログ</h2>
       <div id="log-box" class="log-box"></div>
     </div>
   </section>
 
-  <!-- 右サイドバー -->
   <aside>
-    <!-- QR参加パネル -->
     <div class="card qr-center">
       <h2 style="justify-content:center;">📱 スマホで参加（QRコード）</h2>
       <div id="qr-wrap"><div id="qr"></div></div>
@@ -485,7 +548,6 @@
       </div>
     </div>
 
-    <!-- Gemini API & 音声設定 -->
     <div class="card">
       <h2>🤖 Gemini API・音声設定</h2>
       <div class="field">
@@ -493,7 +555,7 @@
         <input id="api-key" type="password" placeholder="AIza..." autocomplete="off">
       </div>
       <div class="field">
-        <label for="model-input">判定・思考モデル</label>
+        <label for="model-input">判定・思考・収音解析モデル</label>
         <input id="model-input" type="text" list="model-datalist" value="gemini-3.5-flash-lite" placeholder="例: gemini-3.5-flash-lite">
         <datalist id="model-datalist">
           <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（推奨）</option>
@@ -517,10 +579,10 @@
         </div>
         <div class="field">
           <label for="tts-model-input">音声生成モデル（TTS）</label>
-          <input id="tts-model-input" type="text" list="tts-model-datalist" value="gemini-3.8-flash-tts" placeholder="例: gemini-3.8-flash-tts">
+          <input id="tts-model-input" type="text" list="tts-model-datalist" value="gemini-3.8-flash-tts">
           <datalist id="tts-model-datalist">
-            <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts（推奨・高表現）</option>
-            <option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts（軽量）</option>
+            <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts</option>
+            <option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts</option>
             <option value="gemini-2.5-flash-preview-tts">gemini-2.5-flash-preview-tts</option>
           </datalist>
         </div>
@@ -564,7 +626,6 @@
       </div>
     </div>
 
-    <!-- 配役・ゲーム設定 -->
     <div class="card">
       <h2>⚙️ 配役・ルール設定</h2>
       <div class="role-grid" style="margin-bottom:10px;">
@@ -608,7 +669,6 @@ const COM_NAMES = [
   'AIレン', 'AIアオイ', 'AIソラ', 'AIヒナ', 'AIリク', 'AIメイ'
 ];
 
-// 誤読しやすい人狼用語・表現の読み仮名辞書（画面表示は漢字のまま・音声生成直前に変換）
 const DEFAULT_TTS_DICT = [
   '人狼陣営=じんろうじんえい',
   '市民陣営=しみんじんえい',
@@ -681,8 +741,10 @@ const G = {
   phaseToken: 0,
   judging: false,
   comBusy: false,
+  supportBusy: false,
   pendingAiJob: null,
   voiceEnabled: true,
+  isSpeakingAudio: false,
   lastSpokenText: '',
   joinUrl: '',
 };
@@ -693,6 +755,18 @@ const G = {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+function isValidFaceData(data) {
+  return typeof data === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(data) && data.length < 60000;
+}
+
+function hostAvatarHtml(player, sizeCls = 'avatar-md') {
+  if (player && player.face && isValidFaceData(player.face)) {
+    return `<img class="avatar ${sizeCls}" src="${player.face}" alt="">`;
+  }
+  const ch = player?.isCom ? '🤖' : (player?.name ? Array.from(player.name)[0] : '?');
+  return `<span class="avatar ${sizeCls}">${esc(ch)}</span>`;
+}
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
   const controller = new AbortController();
@@ -743,7 +817,6 @@ $('tts-model-input').addEventListener('input', () => {
   sessionStorage.setItem('werewolf_gemini_tts_model', $('tts-model-input').value.trim());
 });
 
-// 読み上げ辞書の復元・保存
 const savedDict = localStorage.getItem('werewolf_tts_dict');
 $('tts-dict').value = savedDict !== null ? savedDict : DEFAULT_TTS_DICT;
 $('tts-dict').addEventListener('input', () => {
@@ -767,7 +840,6 @@ function applyPronunciationDict(text) {
     const to = trimmed.slice(eqIdx + 1).trim();
     if (from && to) entries.push([from, to]);
   }
-  // 長い熟語から優先置換（例：「人狼陣営」を「人狼」より先に変換）
   entries.sort((a, b) => b[0].length - a[0].length);
   let out = String(text || '');
   for (const [from, to] of entries) {
@@ -839,7 +911,7 @@ $('btn-fetch-models').addEventListener('click', async () => {
 });
 
 // ============================================================
-// ログ
+// ログ・議論チャット描画
 // ============================================================
 function addLog(text) {
   const box = $('log-box');
@@ -850,17 +922,395 @@ function addLog(text) {
   box.prepend(div);
 }
 
-function addChatMessage(speakerName, text) {
-  G.discussionLog.push({ day: G.day, speakerName, text });
-  $('discussion-card').classList.remove('hidden');
+function renderDiscussionBox() {
   const box = $('chat-box');
-  const div = document.createElement('div');
-  div.className = 'chat-msg';
-  div.innerHTML = `<div class="who">🤖 ${esc(speakerName)}（${G.day}日目）</div><div>${esc(text)}</div>`;
-  box.appendChild(div);
+  box.innerHTML = G.discussionLog.map(d => {
+    const isMic = d.source === 'micA' || d.source === 'micB';
+    const badge = d.source === 'micB' ? '🎤録音解析' : (d.source === 'micA' ? '🎤リアルタイム' : '🤖COM');
+    return `
+      <div class="chat-msg${isMic ? ' mic-msg' : ''}">
+        <div class="who">${badge} ${esc(d.speakerName)}（${d.day}日目）</div>
+        <div>${esc(d.text)}</div>
+      </div>
+    `;
+  }).join('');
   box.scrollTop = box.scrollHeight;
-  addLog(`💬 ${speakerName}「${text}」`);
 }
+
+function addChatMessage(speakerName, text, source = 'com') {
+  const clean = String(text || '').trim();
+  if (!clean) return;
+  G.discussionLog.push({ day: Math.max(1, G.day), speakerName, text: clean, source });
+  renderDiscussionBox();
+  addLog(`💬 [${source}] ${speakerName}「${clean}」`);
+}
+
+// ============================================================
+// 収音マイク（方式A: Web Speech API / 方式B: MediaRecorder→Gemini解析）
+// ============================================================
+const MIC = {
+  active: false,
+  mode: 'B',
+  recognition: null,
+  mediaRecorder: null,
+  mediaStream: null,
+  chunks: [],
+  mimeType: 'audio/webm',
+  analyzing: false,
+};
+
+function updateMicUI() {
+  const btn = $('btn-mic-toggle');
+  const st = $('mic-status');
+  const modeSel = $('mic-mode');
+  modeSel.disabled = MIC.active || MIC.analyzing;
+
+  if (MIC.analyzing) {
+    btn.disabled = true;
+    btn.textContent = '⏳ 解析中...';
+    st.className = 'mic-status';
+    st.textContent = 'Geminiが音声を文字起こし・話者推定中...';
+    return;
+  }
+  btn.disabled = false;
+  if (MIC.active) {
+    btn.className = 'btn-danger btn-sm';
+    btn.textContent = MIC.mode === 'B' ? '⏹ 停止してGemini解析' : '⏹ 収音停止';
+    st.className = 'mic-status rec';
+    st.textContent = MIC.mode === 'B' ? '● 録音中（終了時にGeminiへ送信）' : '● リアルタイム収音中';
+  } else {
+    btn.className = 'btn-info btn-sm';
+    btn.textContent = '🎤 収音開始';
+    st.className = 'mic-status';
+    st.textContent = MIC.mode === 'B' ? '待機中（録音→Gemini高精度解析）' : '待機中（Web Speech無料文字起こし）';
+  }
+}
+
+$('mic-mode').addEventListener('change', () => {
+  MIC.mode = $('mic-mode').value;
+  updateMicUI();
+});
+
+function startSpeechRecognitionA() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    alert('このブラウザはリアルタイム音声認識（方式A）に非対応です。方式Bをお試しください。');
+    return false;
+  }
+  const rec = new SR();
+  rec.lang = 'ja-JP';
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.onresult = (event) => {
+    if (G.isSpeakingAudio) return;
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const r = event.results[i];
+      const txt = r[0]?.transcript || '';
+      if (r.isFinal) {
+        const cleaned = txt.trim();
+        if (cleaned) addChatMessage('マイク発言', cleaned, 'micA');
+      } else {
+        interim += txt;
+      }
+    }
+    const interEl = $('mic-interim');
+    if (interim.trim()) {
+      interEl.textContent = `聞き取り中: ${interim}`;
+      interEl.classList.remove('hidden');
+    } else {
+      interEl.classList.add('hidden');
+    }
+  };
+  rec.onerror = (e) => {
+    if (e.error !== 'no-speech' && e.error !== 'aborted') {
+      addLog(`⚠️ マイク認識エラー: ${e.error}`);
+    }
+  };
+  rec.onend = () => {
+    $('mic-interim').classList.add('hidden');
+    if (MIC.active && MIC.mode === 'A') {
+      try { rec.start(); } catch (e) {}
+    }
+  };
+  MIC.recognition = rec;
+  rec.start();
+  return true;
+}
+
+async function startRecorderB() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+    alert('このブラウザはマイク録音（方式B）に非対応です。');
+    return false;
+  }
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  MIC.mediaStream = stream;
+  MIC.chunks = [];
+  const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+  const mime = candidates.find(t => MediaRecorder.isTypeSupported(t)) || '';
+  MIC.mimeType = mime || 'audio/webm';
+  const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+  recorder.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) MIC.chunks.push(e.data);
+  };
+  MIC.mediaRecorder = recorder;
+  recorder.start(1000);
+  return true;
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const s = String(reader.result || '');
+      const idx = s.indexOf(',');
+      resolve(idx >= 0 ? s.slice(idx + 1) : s);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function analyzeRecordedAudioWithGemini(blob, mimeType) {
+  const apiKey = $('api-key').value.trim();
+  if (!apiKey) {
+    addLog('⚠️ APIキー未入力のため録音解析をスキップしました。');
+    return;
+  }
+  const rawModel = $('model-input').value.trim() || 'gemini-3.5-flash-lite';
+  const model = rawModel.replace(/^models\//, '');
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const base64Audio = await blobToBase64(blob);
+  const playerNames = G.players.map(p => p.name);
+
+  const prompt = `あなたは人狼ゲームの対面議論の録音音声（日本語）を文字起こしして整理するアシスタントです。
+参加者一覧: ${JSON.stringify(playerNames)}
+
+【指示】
+1. 音声内の重要な発言（役職CO、占い・霊媒結果の報告、誰を怪しんでいるか、誰に投票したいか等）を漏らさず区切って文字起こししてください。
+2. 会話の中で名前を名乗っているなど話者が推測できる場合は参加者一覧の名前を speakerName に設定し、不明な場合は「マイク発言」としてください。
+3. 必ずJSONのみを返してください。
+
+【出力JSONスキーマ】
+{
+  "utterances": [
+    { "speakerName": "話者名またはマイク発言", "text": "発言内容" }
+  ]
+}`;
+
+  const res = await fetchWithTimeout(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{
+        role: 'user',
+        parts: [
+          { inlineData: { mimeType: mimeType || 'audio/webm', data: base64Audio } },
+          { text: prompt },
+        ],
+      }],
+      generationConfig: {
+        temperature: 0.2,
+        responseMimeType: 'application/json',
+      },
+    }),
+  }, 30000);
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+  const parsed = JSON.parse(rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim());
+  const list = Array.isArray(parsed?.utterances) ? parsed.utterances : [];
+  for (const u of list) {
+    if (u && u.text) {
+      const matched = resolvePlayer(u.speakerName);
+      addChatMessage(matched ? matched.name : (u.speakerName || 'マイク発言'), u.text, 'micB');
+    }
+  }
+}
+
+async function stopMicIfActive(discardAudio = false) {
+  if (!MIC.active) return;
+  MIC.active = false;
+  $('mic-interim').classList.add('hidden');
+  if (MIC.recognition) {
+    try { MIC.recognition.onend = null; MIC.recognition.stop(); } catch (e) {}
+    MIC.recognition = null;
+  }
+  let recordedBlob = null;
+  const mimeType = MIC.mimeType;
+  if (MIC.mediaRecorder) {
+    const rec = MIC.mediaRecorder;
+    if (rec.state !== 'inactive') {
+      recordedBlob = await new Promise(resolve => {
+        rec.onstop = () => resolve(new Blob(MIC.chunks, { type: mimeType }));
+        try { rec.stop(); } catch (e) { resolve(null); }
+      });
+    }
+    MIC.mediaRecorder = null;
+  }
+  if (MIC.mediaStream) {
+    MIC.mediaStream.getTracks().forEach(t => t.stop());
+    MIC.mediaStream = null;
+  }
+  MIC.chunks = [];
+  if (!discardAudio && MIC.mode === 'B' && recordedBlob && recordedBlob.size > 1000) {
+    MIC.analyzing = true;
+    updateMicUI();
+    try {
+      await analyzeRecordedAudioWithGemini(recordedBlob, mimeType);
+    } catch (err) {
+      addLog(`⚠️ 録音Gemini解析エラー: ${err.message}`);
+    } finally {
+      MIC.analyzing = false;
+    }
+  }
+  updateMicUI();
+}
+
+$('btn-mic-toggle').addEventListener('click', async () => {
+  if (MIC.active) {
+    await stopMicIfActive(false);
+    return;
+  }
+  MIC.mode = $('mic-mode').value;
+  try {
+    const ok = MIC.mode === 'A' ? startSpeechRecognitionA() : await startRecorderB();
+    if (ok) {
+      MIC.active = true;
+      updateMicUI();
+    }
+  } catch (err) {
+    addLog(`⚠️ マイク開始失敗: ${err.message}`);
+    updateMicUI();
+  }
+});
+
+// ============================================================
+// 初心者サポート機能（AI自動推理メモ：カンニング防止＆立場別共有）
+// ============================================================
+const VALID_GUESS_IDS = new Set(['villager', 'werewolf', 'seer', 'medium', 'knight', 'madman', 'white', 'suspect', '']);
+
+function buildViewerPerspective(p) {
+  if (p.role === 'werewolf') {
+    const allies = G.players.filter(x => x.role === 'werewolf' && x.id !== p.id);
+    return `人狼陣営（仲間の人狼: ${allies.map(a => a.name + (a.alive ? '生存' : '脱落')).join('、') || 'なし'}）`;
+  }
+  if (p.role === 'seer') {
+    const hist = p.seerHistory.map(h => `${h.day}日目夜「${h.targetName}」→${h.isWolf ? '人狼' : '人狼ではない'}`).join(' / ');
+    return `占い師（占い結果: ${hist || 'なし'}）`;
+  }
+  if (p.role === 'medium') {
+    const hist = p.mediumHistory.map(h => `${h.day}日目追放「${h.targetName}」→${h.isWolf ? '人狼だった' : '人狼ではなかった'}`).join(' / ');
+    return `霊媒師（霊媒結果: ${hist || 'なし'}）`;
+  }
+  if (p.role === 'knight') {
+    const last = resolvePlayer(p.lastGuardedId);
+    return `騎士（前回護衛: ${last ? last.name : 'なし'}）`;
+  }
+  if (p.role === 'madman') {
+    return '狂人（人狼陣営・人狼が誰かは不明）';
+  }
+  return '市民（公開情報のみ）';
+}
+
+async function runBeginnerSupportUpdate(token) {
+  if (G.supportBusy || G.phase === 'LOBBY') return;
+  const targets = G.players.filter(p => !p.isCom && p.connected && p.supportEnabled);
+  if (!targets.length || !$('api-key').value.trim()) return;
+
+  G.supportBusy = true;
+  $('btn-update-support').disabled = true;
+  $('btn-update-support').textContent = '⏳ サポートAI思考中...';
+
+  try {
+    const groups = new Map();
+    for (const p of targets) {
+      const priv = buildViewerPerspective(p);
+      const key = p.role === 'werewolf'
+        ? 'wolf'
+        : (p.role === 'seer' || p.role === 'medium' || p.role === 'knight' ? `${p.role}:${priv}` : 'public');
+      if (!groups.has(key)) groups.set(key, { privateKnowledge: priv, players: [] });
+      groups.get(key).players.push(p);
+    }
+
+    const publicPlayers = G.players.map(p => ({ id: p.id, name: p.name, alive: p.alive }));
+    const voteSummary = G.voteHistory.slice(0, 4).map(vr => ({
+      day: vr.day,
+      executed: vr.executedName || 'なし',
+      votes: vr.pairs.map(x => `${x.voterName}->${x.targetName}`),
+    }));
+
+    const systemPrompt = `あなたは人狼ゲームの初心者サポートAIです。
+正解の役職一覧は一切知らない前提で、公開情報（生存者・投票履歴・議論ログ）と「myPerspective」だけから、各プレイヤーがどの役職である可能性が高いか推測し、推理メモ用のJSONを返してください。
+1. 自分の占い結果・霊媒結果・人狼仲間と矛盾しない推測にしてください。
+2. 根拠が薄い場合は guess を "" または "suspect" にしてください。
+3. guess に使える値は次の9種のみ: "villager", "werewolf", "seer", "medium", "knight", "madman", "white", "suspect", ""
+4. 必ずJSONのみを返してください。
+
+【出力JSONスキーマ】
+{
+  "memos": [
+    { "playerId": "対象プレイヤーid", "guess": "推測値", "note": "根拠の一言メモ（25文字以内）" }
+  ]
+}`;
+
+    for (const [, grp] of groups.entries()) {
+      if (token !== G.phaseToken) break;
+      const payload = {
+        day: G.day,
+        roleComposition: G.roleConfig,
+        players: publicPlayers,
+        myPerspective: grp.privateKnowledge,
+        pastEvents: G.history.slice(-6),
+        voteHistory: voteSummary,
+        discussionLog: G.discussionLog.slice(-18).map(d => `[${d.day}日目] ${d.speakerName}: ${d.text}`),
+      };
+
+      const res = await callGeminiJSON(systemPrompt, payload, 0.35, 18000);
+      if (token !== G.phaseToken) break;
+      const rawMemos = Array.isArray(res?.memos) ? res.memos : [];
+      const sanitized = [];
+      for (const m of rawMemos) {
+        const tp = resolvePlayer(m.playerId);
+        if (!tp) continue;
+        const g = VALID_GUESS_IDS.has(m.guess) ? m.guess : '';
+        const note = String(m.note || '').trim().slice(0, 32);
+        if (!g && !note) continue;
+        sanitized.push({ playerId: tp.id, guess: g, note });
+      }
+
+      for (const viewer of grp.players) {
+        if (!viewer.conn || !viewer.connected) continue;
+        sendTo(viewer.conn, {
+          type: 'ai_memo_update',
+          gameId: G.gameId,
+          day: G.day,
+          memos: sanitized.filter(x => x.playerId !== viewer.id),
+        });
+      }
+    }
+    addLog(`🔰 初心者サポートONのプレイヤー（${targets.length}人）へAI推理メモを反映しました。`);
+  } catch (err) {
+    addLog(`⚠️ 初心者サポートメモ生成エラー: ${err.message}`);
+  } finally {
+    G.supportBusy = false;
+    $('btn-update-support').disabled = false;
+    $('btn-update-support').textContent = '🔰 サポートメモ更新';
+  }
+}
+
+$('btn-update-support').addEventListener('click', () => {
+  if (G.phase === 'LOBBY') {
+    alert('ゲーム開始後に実行できます。');
+    return;
+  }
+  if (!G.players.some(p => !p.isCom && p.connected && p.supportEnabled)) {
+    alert('現在「初心者サポート: ON」のプレイヤーがいません。スマホ画面からサポートをONにしてください。');
+    return;
+  }
+  runBeginnerSupportUpdate(G.phaseToken);
+});
 
 // ============================================================
 // 音声キャッシュ（メモリ + IndexedDB永続化）
@@ -1057,6 +1507,7 @@ if ('speechSynthesis' in window) {
 
 function stopSpeech() {
   speechSeq++;
+  G.isSpeakingAudio = false;
   if (currentTtsAbort) {
     try { currentTtsAbort.abort(); } catch (e) {}
     currentTtsAbort = null;
@@ -1087,13 +1538,13 @@ function speakWithBrowser(spokenText, seq, reasonLabel = 'ブラウザ音声') {
     const finish = () => {
       if (done) return;
       done = true;
+      G.isSpeakingAudio = false;
       if (currentSpeechResolver === finish) currentSpeechResolver = null;
       if (seq === speechSeq) $('speaking-indicator').textContent = '';
       resolve();
     };
     currentSpeechResolver = finish;
 
-    // Chrome系で cancel() 直後の speak() が空振りする現象を防ぐため60ms遅延
     setTimeout(() => {
       if (done || seq !== speechSeq) { finish(); return; }
       try {
@@ -1104,6 +1555,7 @@ function speakWithBrowser(spokenText, seq, reasonLabel = 'ブラウザ音声') {
         uttr.rate = Number($('voice-rate').value) || 0.95;
         uttr.pitch = 0.78;
         uttr.onstart = () => {
+          G.isSpeakingAudio = true;
           if (seq === speechSeq) $('speaking-indicator').textContent = `🔊 ${reasonLabel}で読み上げ中...`;
         };
         uttr.onend = finish;
@@ -1199,6 +1651,7 @@ async function playAudioArrayBuffer(wavBuffer, seq, label) {
         const finish = () => {
           if (done) return;
           done = true;
+          G.isSpeakingAudio = false;
           if (currentSpeechResolver === finish) currentSpeechResolver = null;
           if (currentAudioSource === src) currentAudioSource = null;
           if (seq === speechSeq) $('speaking-indicator').textContent = '';
@@ -1235,6 +1688,7 @@ async function playAudioArrayBuffer(wavBuffer, seq, label) {
           src.connect(ctx.destination);
         }
 
+        G.isSpeakingAudio = true;
         $('speaking-indicator').textContent = `🎙️ ${label}`;
         src.onended = finish;
         src.start(0);
@@ -1257,6 +1711,7 @@ async function playAudioArrayBuffer(wavBuffer, seq, label) {
     const finish = () => {
       if (done) return;
       done = true;
+      G.isSpeakingAudio = false;
       URL.revokeObjectURL(objUrl);
       if (currentSpeechResolver === finish) currentSpeechResolver = null;
       if (currentFallbackAudio === audio) currentFallbackAudio = null;
@@ -1264,6 +1719,7 @@ async function playAudioArrayBuffer(wavBuffer, seq, label) {
       resolve();
     };
     currentSpeechResolver = finish;
+    G.isSpeakingAudio = true;
     $('speaking-indicator').textContent = `🎙️ ${label}`;
     audio.onended = finish;
     audio.onerror = finish;
@@ -1289,7 +1745,6 @@ async function speak(text) {
   const ttsModel = ($('tts-model-input').value.trim() || 'gemini-3.8-flash-tts').replace(/^models\//, '');
   const voiceName = $('tts-voice').value || 'Charon';
   const stylePrompt = $('tts-style').value.trim();
-  // v3: 読み辞書適用後のテキストをキーにするため、旧誤読キャッシュは自動無効化
   const cacheKey = `v3|${ttsModel}|${voiceName}|${stylePrompt}|${spokenText}`;
 
   const cached = await ttsCacheGet(cacheKey);
@@ -1403,7 +1858,6 @@ $('btn-ai-fallback').addEventListener('click', () => {
   }
 });
 
-// 敬称揺れ（さん・くん等）を吸収するプレイヤー解決
 function resolvePlayer(idOrName) {
   if (!idOrName) return null;
   const key = String(idOrName).trim();
@@ -1413,7 +1867,6 @@ function resolvePlayer(idOrName) {
       || null;
 }
 
-// 勝敗判定＆誤判定時ナレーションの自動補正
 function verifyWinCondition(result) {
   const aliveWolves = G.players.filter(p => p.alive && p.role === 'werewolf').length;
   const aliveHumans = G.players.filter(p => p.alive && p.role !== 'werewolf').length;
@@ -1441,7 +1894,7 @@ function verifyWinCondition(result) {
 }
 
 // ============================================================
-// COMプレイヤーの追加・削除・思考
+// COMプレイヤーの追加・削除・思考（フルプロンプト）
 // ============================================================
 function addComPlayer() {
   if (G.phase !== 'LOBBY') return;
@@ -1454,6 +1907,8 @@ function addComPlayer() {
   const com = {
     id: 'com_' + Math.random().toString(36).slice(2, 10),
     name,
+    face: null,
+    supportEnabled: false,
     conn: null,
     connected: true,
     isCom: true,
@@ -1523,7 +1978,7 @@ async function runComDiscussion() {
 
   const systemPrompt = `あなたは人狼ゲームの複数COMプレイヤーを同時に演じるAIです。
 各COMプレイヤーは自分の役職と「privateKnowledge」だけを知っており、他のプレイヤーの役職は知りません。
-それぞれの役職らしく、日本語で自然な議論発言（1人あたり25〜60文字程度の短い1〜2文）を生成してください。
+対面マイクから収音された人間プレイヤーの発言（recentDiscussion）もよく読み、それに反応する形で日本語の自然な議論発言（1人あたり25〜65文字程度）を生成してください。
 - 占い師COMは、人狼を見つけていれば積極的にカミングアウトして伝えてよいです。
 - 霊媒師COMは、過去の追放者が人狼だったかどうかを適切なタイミングでカミングアウトして議論に活かしてよいです。
 - 人狼・狂人COMは、自分の正体を隠しつつ市民らしく振る舞うか、怪しい人を指摘したり偽の主張をしても構いません。
@@ -1541,7 +1996,7 @@ async function runComDiscussion() {
     alivePlayers: G.players.filter(p => p.alive).map(p => ({ id: p.id, name: p.name })),
     deadPlayers: G.players.filter(p => !p.alive).map(p => ({ id: p.id, name: p.name })),
     pastEvents: G.history.slice(-6),
-    recentDiscussion: G.discussionLog.slice(-10),
+    recentDiscussion: G.discussionLog.slice(-16).map(d => `[${d.day}日目] ${d.speakerName}: ${d.text}`),
     comSpeakers: aliveComs.map(p => ({
       id: p.id,
       name: p.name,
@@ -1557,7 +2012,7 @@ async function runComDiscussion() {
       if (token !== G.phaseToken || G.phase !== 'DAY_DISCUSS') break;
       const speaker = aliveComs.find(p => p.id === s.playerId) || resolvePlayer(s.playerId);
       if (speaker && speaker.alive && s.text) {
-        addChatMessage(speaker.name, String(s.text).trim());
+        addChatMessage(speaker.name, String(s.text).trim(), 'com');
         await sleep(450, token);
       }
     }
@@ -1576,7 +2031,7 @@ async function runComDayVotes(token) {
   const aliveAll = G.players.filter(p => p.alive);
   const systemPrompt = `あなたは人狼ゲームの複数COMプレイヤーの思考エンジンです。
 各COMプレイヤーは自分の役職と「privateKnowledge」だけを知っています（他人の秘密役職は知りません）。
-過去の経過と議論を踏まえ、各COMプレイヤーが「自分以外の生存者」から誰に追放投票すべきか戦略的に決定してください。
+過去の経過および対面議論の収音ログ（recentDiscussion）を踏まえ、各COMプレイヤーが「自分以外の生存者」から誰に追放投票すべきか戦略的に決定してください。
 - 人狼COMは原則として仲間以外の人間を狙います。
 - 占い師COMが人狼を発見している場合は、その人狼に投票します。
 - 必ずJSONのみを返してください。
@@ -1592,7 +2047,7 @@ async function runComDayVotes(token) {
     day: G.day,
     alivePlayers: aliveAll.map(p => ({ id: p.id, name: p.name })),
     pastEvents: G.history.slice(-6),
-    recentDiscussion: G.discussionLog.slice(-12),
+    recentDiscussion: G.discussionLog.slice(-18).map(d => `[${d.day}日目] ${d.speakerName}: ${d.text}`),
     comVoters: aliveComs.map(p => ({
       id: p.id,
       name: p.name,
@@ -1647,10 +2102,10 @@ async function chooseComNightTarget(actor, actionType) {
   if (!candidates.length) return null;
 
   const actionDesc = actionType === 'attack'
-    ? '人狼として今夜襲撃して排除すべき最も脅威な人間（占い師・霊媒師らしき人や推理が鋭い人など）を1人選んでください。'
+    ? '人狼として今夜襲撃して排除すべき最も脅威な人間（議論で占い師・霊媒師COした人や推理が鋭い人など）を1人選んでください。'
     : actionType === 'divine'
     ? '占い師として今夜正体を確かめるべき相手を1人選んでください（まだ占っていない相手を優先）。'
-    : '騎士として今夜人狼の襲撃から守るべき重要な人物（占い師や霊媒師らしき人など）を1人選んでください。';
+    : '騎士として今夜人狼の襲撃から守るべき重要な人物（議論で占い師・霊媒師COした人など）を1人選んでください。';
 
   const systemPrompt = `あなたは人狼ゲームのCOMプレイヤー（${actor.name}）の思考エンジンです。
 ${actionDesc}
@@ -1664,7 +2119,7 @@ ${actionDesc}
     privateKnowledge: buildComPrivateKnowledge(actor),
     candidates: candidates.map(c => ({ id: c.id, name: c.name })),
     pastEvents: G.history.slice(-6),
-    recentDiscussion: G.discussionLog.slice(-10),
+    recentDiscussion: G.discussionLog.slice(-16).map(d => `[${d.day}日目] ${d.speakerName}: ${d.text}`),
   };
 
   try {
@@ -1717,7 +2172,7 @@ function updateRoleConfigUI() {
 });
 
 // ============================================================
-// PeerJS マルチプレイ管理＆QRコード描画
+// PeerJS マルチプレイ管理・QRコード・顔写真差分同期
 // ============================================================
 let peer = null;
 
@@ -1785,6 +2240,21 @@ function sendTo(conn, payload) {
   try { if (conn && conn.open) conn.send(payload); } catch (e) {}
 }
 
+function sendFacesSync(conn) {
+  const faces = {};
+  for (const p of G.players) {
+    if (p.face) faces[p.id] = p.face;
+  }
+  sendTo(conn, { type: 'faces_sync', faces });
+}
+
+function broadcastFaceUpdate(playerId, data) {
+  for (const p of G.players) {
+    if (p.isCom || !p.conn || !p.connected) continue;
+    sendTo(p.conn, { type: 'face_update', playerId, data });
+  }
+}
+
 function checkAllVotedAndJudge() {
   if (G.phase !== 'DAY_VOTE' || G.judging) return;
   const alivePlayers = G.players.filter(p => p.alive);
@@ -1799,6 +2269,8 @@ function handlePlayerMessage(conn, msg) {
   if (msg.type === 'join') {
     const reqId = String(msg.playerId || '').trim();
     const rawName = String(msg.name || '').trim().slice(0, 14);
+    const incomingFace = isValidFaceData(msg.face) ? msg.face : null;
+    const supportEnabled = !!msg.supportEnabled;
     if (!rawName) {
       sendTo(conn, { type: 'error', message: 'ニックネームを入力してください。' });
       return;
@@ -1812,9 +2284,13 @@ function handlePlayerMessage(conn, msg) {
     if (existing) {
       existing.conn = conn;
       existing.connected = true;
+      existing.supportEnabled = supportEnabled;
       if (G.phase === 'LOBBY') existing.name = rawName;
+      if (incomingFace) existing.face = incomingFace;
       addLog(`🔄 ${existing.name} が再接続しました。`);
       sendTo(conn, { type: 'joined', playerId: existing.id, name: existing.name });
+      sendFacesSync(conn);
+      if (incomingFace) broadcastFaceUpdate(existing.id, incomingFace);
       broadcastState();
       renderAll();
       return;
@@ -1835,6 +2311,8 @@ function handlePlayerMessage(conn, msg) {
     const player = {
       id: newId,
       name: uniqueName,
+      face: incomingFace,
+      supportEnabled,
       conn,
       connected: true,
       isCom: false,
@@ -1846,8 +2324,10 @@ function handlePlayerMessage(conn, msg) {
       lastGuardedId: null,
     };
     G.players.push(player);
-    addLog(`✅ ${player.name} が参加しました。`);
+    addLog(`✅ ${player.name} が参加しました${supportEnabled ? '（🔰初心者サポートON）' : ''}。`);
     sendTo(conn, { type: 'joined', playerId: player.id, name: player.name });
+    sendFacesSync(conn);
+    if (incomingFace) broadcastFaceUpdate(player.id, incomingFace);
     broadcastState();
     renderAll();
     return;
@@ -1855,6 +2335,24 @@ function handlePlayerMessage(conn, msg) {
 
   const player = G.players.find(p => p.conn === conn || (msg.playerId && p.id === msg.playerId));
   if (!player) return;
+
+  if (msg.type === 'set_support') {
+    player.supportEnabled = !!msg.enabled;
+    addLog(`🔰 ${player.name} が初心者サポートを ${player.supportEnabled ? 'ON' : 'OFF'} にしました。`);
+    broadcastState();
+    renderPlayers();
+    return;
+  }
+
+  if (msg.type === 'face') {
+    if (!isValidFaceData(msg.data)) return;
+    player.face = msg.data;
+    addLog(`📷 ${player.name} が顔写真を更新しました。`);
+    broadcastFaceUpdate(player.id, player.face);
+    renderPlayers();
+    renderVoteReveal();
+    return;
+  }
 
   if (msg.type === 'confirm_role' && G.phase === 'ROLE_CHECK') {
     player.roleConfirmed = true;
@@ -1977,6 +2475,7 @@ function broadcastState() {
         id: p.id,
         name: p.name,
         alive: p.alive,
+        supportEnabled: !!p.supportEnabled,
         role: p.role,
         roleInfo,
         roleConfirmed: p.roleConfirmed,
@@ -2064,7 +2563,7 @@ function shuffle(arr) {
   return a;
 }
 
-function startGame() {
+async function startGame() {
   ensureAudioContext();
   updateRoleConfigUI();
   if ($('btn-start-game').disabled) return;
@@ -2074,6 +2573,7 @@ function startGame() {
     return;
   }
 
+  await stopMicIfActive(true);
   G.gameId = 'g_' + Date.now().toString(36);
   G.phaseToken++;
   G.judging = false;
@@ -2107,8 +2607,7 @@ function startGame() {
   G.winner = null;
   G.history = [];
   G.discussionLog = [];
-  $('chat-box').innerHTML = '';
-  $('discussion-card').classList.add('hidden');
+  renderDiscussionBox();
   $('vote-reveal-card').classList.add('hidden');
   $('night-monitor').classList.add('hidden');
   $('ai-error-box').classList.add('hidden');
@@ -2121,7 +2620,7 @@ function startGame() {
 
 function startDayDiscuss(customNarration = null) {
   ensureAudioContext();
-  G.phaseToken++;
+  const token = ++G.phaseToken;
   G.judging = false;
   clearTimers();
   G.phase = 'DAY_DISCUSS';
@@ -2132,17 +2631,22 @@ function startDayDiscuss(customNarration = null) {
   const mins = Math.max(1, parseInt($('cfg-discuss-min').value, 10) || 3);
   startDiscussTimer(mins * 60);
 
-  if (customNarration) {
-    setNarration(customNarration);
-  } else {
-    setNarration('昼の議論を開始します。生存している全員で話し合い、村に潜む人狼を見つけ出してください。');
-  }
+  setNarration(customNarration || '昼の議論を開始します。生存している全員で話し合い、村に潜む人狼を見つけ出してください。');
   broadcastState();
   renderAll();
+
+  if (G.day >= 2 && G.players.some(p => !p.isCom && p.connected && p.supportEnabled)) {
+    runBeginnerSupportUpdate(token);
+  }
 }
 
-function startDayVote() {
+async function startDayVote() {
   ensureAudioContext();
+  if (MIC.active) {
+    setNarration('議論を終了します。収音した内容を整理しています。少々お待ちください。', '', false);
+    await stopMicIfActive(false);
+  }
+
   const token = ++G.phaseToken;
   G.judging = false;
   clearTimers();
@@ -2153,11 +2657,14 @@ function startDayVote() {
   broadcastState();
   renderAll();
 
+  if (G.players.some(p => !p.isCom && p.connected && p.supportEnabled)) {
+    runBeginnerSupportUpdate(token);
+  }
   runComDayVotes(token);
 }
 
 // ============================================================
-// 昼の投票判定（Gemini APIに判定を委任）
+// 昼の投票判定（Gemini APIに判定を委任・フルプロンプト）
 // ============================================================
 async function runDayVoteJudgement() {
   if (G.judging) return;
@@ -2257,7 +2764,6 @@ async function runDayVoteJudgement() {
 
     if (token !== G.phaseToken) return;
     if (!result.gameOver) {
-      // 手元の投票確認画面を見るゆとりを確保するため15秒に設定
       startAutoNightCountdown(15);
     }
   };
@@ -2318,6 +2824,7 @@ function sleep(ms, token) {
 
 async function startNightPhase() {
   ensureAudioContext();
+  await stopMicIfActive(true);
   const token = ++G.phaseToken;
   G.judging = false;
   clearTimers();
@@ -2417,7 +2924,6 @@ async function runNightSeerStep(token) {
   if (token !== G.phaseToken || G.nightStep !== 'SEER') return;
 
   if (aliveSeers.length === 0) {
-    // 占い師がすでに脱落している場合、8〜15秒の間で毎回ランダム待機（死亡バレ防止）
     if (!(await sleep(randInt(8000, 15000), token))) return;
     await finishNightSeerStep(token);
     return;
@@ -2487,7 +2993,6 @@ async function runNightMediumStep(token) {
   if (token !== G.phaseToken || G.nightStep !== 'MEDIUM') return;
 
   if (aliveMediums.length === 0) {
-    // 霊媒師がすでに脱落している場合、6〜12秒の間で毎回ランダム待機（死亡バレ防止）
     if (!(await sleep(randInt(6000, 12000), token))) return;
     await finishNightMediumStep(token);
     return;
@@ -2534,7 +3039,6 @@ async function runNightKnightStep(token) {
   if (token !== G.phaseToken || G.nightStep !== 'KNIGHT') return;
 
   if (aliveKnights.length === 0) {
-    // 騎士がすでに脱落している場合、8〜15秒の間で毎回ランダム待機（死亡バレ防止）
     if (!(await sleep(randInt(8000, 15000), token))) return;
     await finishNightKnightStep(token);
     return;
@@ -2623,7 +3127,7 @@ function handleNightAction(player, msg) {
 }
 
 // ============================================================
-// 夜の結果判定（Gemini APIに判定を委任）
+// 夜の結果判定（Gemini APIに判定を委任・フルプロンプト）
 // ============================================================
 async function runNightJudgement(token) {
   if (token !== G.phaseToken || G.judging) return;
@@ -2747,7 +3251,8 @@ function updateNightMonitor(title, sub) {
   $('night-step-sub').textContent = sub;
 }
 
-function resetToLobby() {
+async function resetToLobby() {
+  await stopMicIfActive(true);
   G.gameId = null;
   G.phaseToken++;
   G.judging = false;
@@ -2770,8 +3275,7 @@ function resetToLobby() {
     p.mediumHistory = [];
     p.lastGuardedId = null;
   });
-  $('chat-box').innerHTML = '';
-  $('discussion-card').classList.add('hidden');
+  renderDiscussionBox();
   $('vote-reveal-card').classList.add('hidden');
   $('night-monitor').classList.add('hidden');
   $('ai-error-box').classList.add('hidden');
@@ -2845,6 +3349,7 @@ function renderPlayers() {
 
     let tags = '';
     if (p.isCom) tags += '<span class="tag tag-com">COM</span>';
+    if (p.supportEnabled) tags += '<span class="tag tag-sup">🔰サポート</span>';
     if (G.phase !== 'LOBBY') {
       tags += p.alive ? '<span class="tag tag-alive">生存</span>' : '<span class="tag tag-dead">脱落</span>';
     }
@@ -2857,8 +3362,11 @@ function renderPlayers() {
     }
 
     div.innerHTML = `
-      <div class="player-name">${esc(p.name)}</div>
-      <div class="player-sub">${tags || '参加中'}</div>
+      ${hostAvatarHtml(p, 'avatar-md')}
+      <div class="player-body">
+        <div class="player-name">${esc(p.name)}</div>
+        <div class="player-sub">${tags || '参加中'}</div>
+      </div>
     `;
 
     if (G.phase === 'LOBBY') {
@@ -2892,9 +3400,15 @@ function renderVoteReveal() {
         ${vr.day}日目 投票結果：${vr.executedName ? `追放 → ${esc(vr.executedName)}` : '追放なし'}${vr.tieBreakNote ? `（${esc(vr.tieBreakNote)}）` : ''}
       </div>
       <div class="vote-list">
-        ${vr.pairs.map(item =>
-          `<div class="vote-row"><span>${esc(item.voterName)}</span><span>➡ <strong>${esc(item.targetName)}</strong></span></div>`
-        ).join('')}
+        ${vr.pairs.map(item => {
+          const vp = G.players.find(x => x.id === item.voterId) || { name: item.voterName };
+          const tp = G.players.find(x => x.id === item.targetId) || { name: item.targetName };
+          return `<div class="vote-row">
+            <span class="vote-person">${hostAvatarHtml(vp, 'avatar-xs')}<span>${esc(item.voterName)}</span></span>
+            <span>➡</span>
+            <span class="vote-person">${hostAvatarHtml(tp, 'avatar-xs')}<strong>${esc(item.targetName)}</strong></span>
+          </div>`;
+        }).join('')}
       </div>
     </div>
   `).join('');
@@ -2963,6 +3477,7 @@ $('btn-open-tab').addEventListener('click', () => {
 
 initPeer();
 updateTtsCacheCount();
+updateMicUI();
 renderAll();
 </script>
 </body>
