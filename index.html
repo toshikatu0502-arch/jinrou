@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI人狼 GMホスト</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://unpkg.com/qrcodejs@1.0.0/dist/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
   :root {
     --bg: #0f1018;
@@ -711,14 +711,32 @@ function initPeer() {
     const base = location.href.replace(/[^/]*$/, '');
     G.joinUrl = `${base}player.html?host=${encodeURIComponent(id)}`;
     $('join-url').textContent = G.joinUrl;
-    $('qr').innerHTML = '';
-    if (typeof QRCode !== 'undefined') {
-      new QRCode($('qr'), {
-        text: G.joinUrl,
-        width: 170,
-        height: 170,
-        correctLevel: QRCode.CorrectLevel.M,
-      });
+    const qrBox = $('qr');
+    qrBox.innerHTML = '';
+    try {
+      if (typeof qrcode === 'function') {
+        const qr = qrcode(0, 'L');
+        qr.addData(G.joinUrl);
+        qr.make();
+        qrBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0 });
+        const svg = qrBox.querySelector('svg');
+        if (svg) {
+          svg.style.width = '180px';
+          svg.style.height = '180px';
+          svg.style.display = 'block';
+        }
+      } else {
+        throw new Error('qrcode library not loaded');
+      }
+    } catch (e) {
+      // 万が一ライブラリが使えない場合のフォールバック
+      const img = document.createElement('img');
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(G.joinUrl)}`;
+      img.alt = '参加用QRコード';
+      img.width = 180;
+      img.height = 180;
+      img.style.display = 'block';
+      qrBox.appendChild(img);
     }
   });
 
