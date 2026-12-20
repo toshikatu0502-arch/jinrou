@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>AI人狼 プレイヤー</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1018;
+    --panel: #191b28;
+    --panel2: #24283d;
+    --border: #353b57;
+    --text: #eef0f8;
+    --muted: #9aa0bd;
+    --accent: #e8b84b;
+    --danger: #e05252;
+    --ok: #4ec782;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+  .status-dot { font-size: 12px; color: var(--muted); }
+  .status-dot.ok { color: var(--ok); }
+  .status-dot.err { color: var(--danger); }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .card h2 {
+    font-size: 15px;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  input[type="text"] {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #12131e;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+  button {
+    width: 100%;
+    padding: 14px;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--text);
+    cursor: pointer;
+    transition: transform 0.05s, background 0.15s;
+  }
+  button:active:not(:disabled) { transform: scale(0.98); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #16161e; border-color: var(--accent); }
+  .btn-danger { background: #6b222a; color: #ffe0e0; border-color: var(--danger); }
+  .btn-ok { background: #1e5c3a; color: #d9ffea; border-color: var(--ok); }
+
+  .role-toggle {
+    background: linear-gradient(135deg, #22263f 0%, #17192b 100%);
+    border: 2px solid var(--accent);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .role-icon { font-size: 42px; margin-bottom: 6px; }
+  .role-name { font-size: 24px; font-weight: bold; color: var(--accent); }
+  .role-team { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .role-desc { font-size: 13px; line-height: 1.6; margin-top: 10px; text-align: left; color: #dce0f0; }
+  .wolf-allies {
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: #3d1820;
+    border: 1px solid var(--danger);
+    border-radius: 8px;
+    font-size: 13px;
+    color: #ffb8b8;
+  }
+  .seer-hist {
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: #1a243d;
+    border: 1px solid #4868a8;
+    border-radius: 8px;
+    font-size: 12px;
+    text-align: left;
+  }
+
+  .target-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .target-btn {
+    padding: 14px 10px;
+    font-size: 15px;
+    background: var(--panel2);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    text-align: center;
+  }
+  .target-btn.selected {
+    border-color: var(--accent);
+    background: #362e1e;
+    color: var(--accent);
+  }
+
+  .vote-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-bottom: 1px solid #262a40;
+    font-size: 14px;
+  }
+  .dead-banner {
+    background: #3b1920;
+    border: 1px solid var(--danger);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    font-size: 14px;
+    color: #ffc2c2;
+  }
+  .narration-mini {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #d6daf0;
+    background: #141624;
+    border-left: 3px solid var(--accent);
+    padding: 10px 12px;
+    border-radius: 8px;
+  }
+  .result-big {
+    padding: 16px;
+    border-radius: 12px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 12px;
+  }
+  .result-wolf { background: #4f1820; border: 2px solid var(--danger); color: #ffb4b4; }
+  .result-human { background: #193b2a; border: 2px solid var(--ok); color: #b5ffd8; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div><strong id="me-name">未参加</strong></div>
+    <div id="conn-status" class="status-dot">接続中...</div>
+  </div>
+
+  <!-- 参加画面 -->
+  <div id="join-card" class="card">
+    <h2>🐺 ゲームに参加する</h2>
+    <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">投票時に表示されるニックネームを入力してください。</p>
+    <input id="input-name" type="text" maxlength="14" placeholder="ニックネーム（例：たろう）">
+    <button id="btn-join" class="btn-primary">参加する</button>
+    <div id="join-err" style="font-size:12px; color:var(--danger); margin-top:8px;"></div>
+  </div>
+
+  <!-- メイン画面 -->
+  <div id="game-area" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+    <div id="dead-banner" class="dead-banner hidden">💀 あなたは村から脱落しました（観戦モード）</div>
+
+    <!-- 役職カード（タップで開閉） -->
+    <div id="role-section" class="hidden">
+      <div id="role-card" class="role-toggle">
+        <div id="role-hidden-view">
+          <div style="font-size:28px; margin-bottom:4px;">🔒</div>
+          <div style="font-size:16px; font-weight:bold; color:var(--accent);">タップして自分の役職を見る</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:4px;">周囲から覗かれないように注意してください</div>
+        </div>
+        <div id="role-shown-view" class="hidden">
+          <div id="r-icon" class="role-icon"></div>
+          <div id="r-name" class="role-name"></div>
+          <div id="r-team" class="role-team"></div>
+          <div id="r-desc" class="role-desc"></div>
+          <div id="r-wolves" class="wolf-allies hidden"></div>
+          <div id="r-seer-hist" class="seer-hist hidden"></div>
+          <div style="font-size:11px; color:var(--muted); margin-top:10px;">（タップで隠す）</div>
+        </div>
+      </div>
+      <button id="btn-confirm-role" class="btn-ok hidden" style="margin-top:10px;">役職を確認しました</button>
+    </div>
+
+    <!-- 現在フェーズのアクションエリア -->
+    <div id="action-card" class="card">
+      <h2 id="phase-title">待機中</h2>
+      <div id="narration-box" class="narration-mini" style="margin-bottom:12px;">ホストの開始を待っています...</div>
+      <div id="action-body"></div>
+    </div>
+
+    <!-- 投票開示エリア -->
+    <div id="vote-reveal-card" class="card hidden">
+      <h2>🗳️ 投票結果の開示</h2>
+      <div id="vote-reveal-summary" style="font-size:13px; color:var(--accent); margin-bottom:8px;"></div>
+      <div id="vote-reveal-body"></div>
+    </div>
+
+    <!-- ゲーム終了・全員の役職一覧 -->
+    <div id="gameover-card" class="card hidden">
+      <h2 id="winner-title">決着！</h2>
+      <div id="all-roles-body"></div>
+    </div>
+
+    <!-- 再接続ボタン -->
+    <button id="btn-reconnect" class="hidden" style="margin-top:4px;">🔄 ホストに再接続</button>
+  </div>
+
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+const params = new URLSearchParams(location.search);
+const hostId = params.get('host');
+
+let peer = null;
+let conn = null;
+let myPlayerId = sessionStorage.getItem('werewolf_player_id') || '';
+let myName = sessionStorage.getItem('werewolf_player_name') || '';
+let roleVisible = false;
+let selectedTargetId = null;
+let lastState = null;
+
+if (myName) $('input-name').value = myName;
+
+function setStatus(text, cls) {
+  const el = $('conn-status');
+  el.textContent = text;
+  el.className = 'status-dot ' + (cls || '');
+}
+
+function sendMsg(obj) {
+  try {
+    if (conn && conn.open) conn.send({ ...obj, playerId: myPlayerId });
+  } catch (e) {}
+}
+
+function connectHost() {
+  if (!hostId) {
+    setStatus('QRコードから開いてください', 'err');
+    $('join-err').textContent = 'URLにホストID(?host=...)が含まれていません。';
+    $('btn-join').disabled = true;
+    return;
+  }
+  if (peer) { try { peer.destroy(); } catch (e) {} }
+  setStatus('ホストへ接続中...', '');
+  peer = new Peer();
+
+  peer.on('open', () => {
+    conn = peer.connect(hostId, { reliable: true });
+    conn.on('open', () => {
+      setStatus('接続済み', 'ok');
+      $('btn-reconnect').classList.add('hidden');
+      // 以前参加していた場合は自動で再接続ハンドシェイク
+      if (myPlayerId && myName) {
+        sendMsg({ type: 'join', playerId: myPlayerId, name: myName });
+      }
+    });
+    conn.on('data', onHostMessage);
+    conn.on('close', () => {
+      setStatus('切断されました', 'err');
+      $('btn-reconnect').classList.remove('hidden');
+    });
+    conn.on('error', () => {
+      setStatus('通信エラー', 'err');
+      $('btn-reconnect').classList.remove('hidden');
+    });
+  });
+
+  peer.on('error', err => {
+    setStatus('接続失敗: ' + (err.type || ''), 'err');
+    $('btn-reconnect').classList.remove('hidden');
+  });
+}
+
+function onHostMessage(msg) {
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'error') {
+    $('join-err').textContent = msg.message || 'エラーが発生しました';
+    return;
+  }
+  if (msg.type === 'joined') {
+    myPlayerId = msg.playerId;
+    myName = msg.name;
+    sessionStorage.setItem('werewolf_player_id', myPlayerId);
+    sessionStorage.setItem('werewolf_player_name', myName);
+    $('me-name').textContent = myName;
+    $('join-card').classList.add('hidden');
+    $('game-area').classList.remove('hidden');
+    return;
+  }
+  if (msg.type === 'state') {
+    const prevPhase = lastState?.phase;
+    const prevNightAction = lastState?.nightPrompt?.action;
+    if (prevPhase !== msg.phase || prevNightAction !== msg.nightPrompt?.action) {
+      selectedTargetId = null;
+    }
+    lastState = msg;
+    renderState(msg);
+  }
+}
+
+$('btn-join').addEventListener('click', () => {
+  const name = $('input-name').value.trim();
+  if (!name) {
+    $('join-err').textContent = 'ニックネームを入力してください。';
+    return;
+  }
+  $('join-err').textContent = '';
+  myName = name;
+  sendMsg({ type: 'join', playerId: myPlayerId, name });
+});
+
+$('btn-reconnect').addEventListener('click', connectHost);
+
+$('role-card').addEventListener('click', () => {
+  roleVisible = !roleVisible;
+  $('role-hidden-view').classList.toggle('hidden', roleVisible);
+  $('role-shown-view').classList.toggle('hidden', !roleVisible);
+});
+
+$('btn-confirm-role').addEventListener('click', () => {
+  roleVisible = false;
+  $('role-hidden-view').classList.remove('hidden');
+  $('role-shown-view').classList.add('hidden');
+  sendMsg({ type: 'confirm_role' });
+});
+
+// ============================================================
+// 画面描画
+// ============================================================
+function renderState(st) {
+  const me = st.me;
+  $('me-name').textContent = me.name;
+  $('narration-box').textContent = st.narration || '';
+  $('dead-banner').classList.toggle('hidden', st.phase === 'LOBBY' || me.alive);
+
+  // 役職カード
+  const hasRole = !!(me.role && me.roleInfo);
+  $('role-section').classList.toggle('hidden', !hasRole);
+  if (hasRole) {
+    $('r-icon').textContent = me.roleInfo.icon;
+    $('r-name').textContent = me.roleInfo.name;
+    $('r-team').textContent = me.roleInfo.team === 'werewolves' ? '陣営：人狼陣営' : '陣営：市民陣営';
+    $('r-desc').textContent = me.roleInfo.desc;
+
+    if (me.role === 'werewolf' && me.fellowWolves && me.fellowWolves.length > 0) {
+      $('r-wolves').classList.remove('hidden');
+      $('r-wolves').innerHTML = '🐺 仲間の人狼：' + me.fellowWolves.map(w => esc(w.name) + (w.alive ? '' : '(脱落)')).join('、');
+    } else {
+      $('r-wolves').classList.add('hidden');
+    }
+
+    if (me.role === 'seer' && me.seerHistory && me.seerHistory.length > 0) {
+      $('r-seer-hist').classList.remove('hidden');
+      $('r-seer-hist').innerHTML = '<strong>🔮 占い履歴</strong><br>' + me.seerHistory.map(h =>
+        `${h.day}日目夜：${esc(h.targetName)} → ${h.isWolf ? '<span style="color:#ff8a8a;">人狼</span>' : '<span style="color:#88f0b4;">人狼ではない</span>'}`
+      ).join('<br>');
+    } else {
+      $('r-seer-hist').classList.add('hidden');
+    }
+
+    $('btn-confirm-role').classList.toggle('hidden', !(st.phase === 'ROLE_CHECK' && !me.roleConfirmed));
+  }
+
+  // フェーズ別アクションエリア
+  const titleEl = $('phase-title');
+  const bodyEl = $('action-body');
+  bodyEl.innerHTML = '';
+
+  if (st.phase === 'LOBBY') {
+    titleEl.textContent = '参加受付中';
+    bodyEl.innerHTML = `<p style="font-size:13px; color:var(--muted);">現在の参加者：${st.players.map(p => esc(p.name)).join('、')}</p>`;
+  } else if (st.phase === 'ROLE_CHECK') {
+    titleEl.textContent = '役職確認';
+    bodyEl.innerHTML = me.roleConfirmed
+      ? '<p style="font-size:14px; color:var(--ok);">✅ 確認済みです。全員が揃うまでお待ちください。</p>'
+      : '<p style="font-size:13px; color:var(--muted);">上のカードをタップして役職を確認し、「役職を確認しました」を押してください。</p>';
+  } else if (st.phase === 'DAY_DISCUSS') {
+    titleEl.textContent = `☀️ ${st.day}日目・昼の議論`;
+    bodyEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">全員で話し合ってください。議論が終わるとホストが投票を開始します。</p>';
+  } else if (st.phase === 'DAY_VOTE') {
+    titleEl.textContent = `🗳️ ${st.day}日目・追放投票`;
+    if (!me.alive) {
+      bodyEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">脱落しているため投票には参加できません。</p>';
+    } else if (me.myVote) {
+      const votedP = st.players.find(p => p.id === me.myVote);
+      bodyEl.innerHTML = `<p style="font-size:15px; color:var(--ok);">✅ <strong>${esc(votedP ? votedP.name : '')}</strong> さんに投票しました。<br><span style="font-size:12px; color:var(--muted);">全員の投票が終わるまでお待ちください。</span></p>`;
+    } else {
+      renderTargetSelector(bodyEl, st.aliveTargetsForVote, 'この人に投票する', 'btn-danger', tid => {
+        sendMsg({ type: 'vote', targetId: tid });
+      });
+    }
+  } else if (st.phase === 'VOTE_RESULT') {
+    titleEl.textContent = `⚖️ ${st.day}日目・投票結果`;
+    bodyEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">下の投票結果を確認してください。まもなく夜フェーズに移行します。</p>';
+  } else if (st.phase === 'NIGHT') {
+    titleEl.textContent = `🌙 ${st.day}日目・夜フェーズ`;
+    const np = st.nightPrompt;
+    if (!me.alive) {
+      bodyEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">静かに夜が明けるのを待ってください。</p>';
+    } else if (!np) {
+      bodyEl.innerHTML = '<p style="font-size:14px; text-align:center; padding:12px; color:var(--muted);">目を閉じて、AIホストの音声案内をお待ちください...</p>';
+    } else if (np.action === 'done') {
+      bodyEl.innerHTML = `<p style="font-size:14px; color:var(--ok);">${esc(np.note)}</p>`;
+    } else if (np.action === 'divine_result') {
+      bodyEl.innerHTML = `
+        <div class="result-big ${np.isWolf ? 'result-wolf' : 'result-human'}">${esc(np.resultText)}</div>
+        <button id="btn-divine-ok" class="btn-primary">確認しました（目を閉じる）</button>
+      `;
+      $('btn-divine-ok').addEventListener('click', () => {
+        sendMsg({ type: 'night_action', action: 'divine_confirm' });
+      });
+    } else {
+      const note = document.createElement('p');
+      note.style.cssText = 'font-size:13px; color:var(--muted); margin-bottom:10px;';
+      note.textContent = np.note || '';
+      bodyEl.appendChild(note);
+
+      const btnLabel = np.action === 'attack' ? '🐺 この人を襲撃する（決定）'
+                     : np.action === 'divine' ? '🔮 この人を占う'
+                     : '🛡️ この人を守る';
+      const btnCls = np.action === 'attack' ? 'btn-danger' : 'btn-primary';
+      const targets = (np.targets || []).map(t => ({
+        id: t.id,
+        name: t.name + (np.lastGuardedId === t.id ? ' (前回護衛)' : ''),
+      }));
+      renderTargetSelector(bodyEl, targets, btnLabel, btnCls, tid => {
+        sendMsg({ type: 'night_action', action: np.action, targetId: tid });
+      });
+    }
+  } else if (st.phase === 'GAME_OVER') {
+    titleEl.textContent = '🏁 ゲーム終了';
+    bodyEl.innerHTML = '<p style="font-size:13px; color:var(--muted);">お疲れさまでした！下の全員の役職一覧をご覧ください。</p>';
+  }
+
+  // 投票結果開示
+  const vrCard = $('vote-reveal-card');
+  if (st.voteReveal && (st.phase === 'VOTE_RESULT' || st.phase === 'NIGHT' || st.phase === 'GAME_OVER')) {
+    vrCard.classList.remove('hidden');
+    $('vote-reveal-summary').textContent =
+      `${st.voteReveal.day}日目：` +
+      (st.voteReveal.executedName ? `${st.voteReveal.executedName} さんが追放` : '追放なし') +
+      (st.voteReveal.tieBreakNote ? `（${st.voteReveal.tieBreakNote}）` : '');
+    $('vote-reveal-body').innerHTML = st.voteReveal.pairs.map(p =>
+      `<div class="vote-row"><span>${esc(p.voterName)}</span><span>➡ <strong>${esc(p.targetName)}</strong></span></div>`
+    ).join('');
+  } else {
+    vrCard.classList.add('hidden');
+  }
+
+  // ゲーム終了時の全役職公開
+  const goCard = $('gameover-card');
+  if (st.phase === 'GAME_OVER') {
+    goCard.classList.remove('hidden');
+    $('winner-title').textContent = st.winner === 'villagers' ? '🏆 市民陣営の勝利！' : '🐺 人狼陣営の勝利！';
+    $('all-roles-body').innerHTML = st.players.map(p =>
+      `<div class="vote-row"><span>${esc(p.name)} ${p.alive ? '' : '(脱落)'}</span><strong>${esc(p.roleName || '')}</strong></div>`
+    ).join('');
+  } else {
+    goCard.classList.add('hidden');
+  }
+}
+
+function renderTargetSelector(container, targets, submitLabel, submitClass, onSubmit) {
+  const grid = document.createElement('div');
+  grid.className = 'target-grid';
+
+  const submitBtn = document.createElement('button');
+  submitBtn.textContent = submitLabel;
+  submitBtn.className = submitClass;
+  submitBtn.disabled = !selectedTargetId;
+
+  for (const t of targets) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'target-btn' + (selectedTargetId === t.id ? ' selected' : '');
+    b.textContent = t.name;
+    b.addEventListener('click', () => {
+      selectedTargetId = t.id;
+      grid.querySelectorAll('.target-btn').forEach(el => el.classList.remove('selected'));
+      b.classList.add('selected');
+      submitBtn.disabled = false;
+    });
+    grid.appendChild(b);
+  }
+
+  submitBtn.addEventListener('click', () => {
+    if (!selectedTargetId) return;
+    submitBtn.disabled = true;
+    onSubmit(selectedTargetId);
+  });
+
+  container.appendChild(grid);
+  container.appendChild(submitBtn);
+}
+
+connectHost();
+</script>
+</body>
+</html>
